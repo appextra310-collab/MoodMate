@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Бүртгэл · MoodMate{% endblock %}
+{% macro pw(name, label, auto) -%}
+  <label>{{ label }}
+    <span class="pw-wrap"><input type="password" name="{{ name }}" autocomplete="{{ auto }}" required minlength="{{ 8 if name != 'current_password' else 1 }}" maxlength="128"{% if name == 'new_password' %} data-meter{% endif %}>
+      <button type="button" class="pw-eye" aria-label="Нууц үгийг харуулах" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"></use></svg></button></span>
+  </label>
+{%- endmacro %}
+{% block content %}
+<section class="journal-header">
+  <div><small>МИНИЙ БҮРТГЭЛ</small><h1>Бүртгэл ба нууц үг</h1></div>
+  <span>Нэвтрэх нэр, нууц үгээ эндээс солино. Өөрчлөлт бүрийг одоогийн нууц үгээрээ баталгаажуулна.</span>
+</section>
+{% if must_change %}<div class="must-change" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><div><b>Түр нууц үгээр нэвтэрсэн байна.</b> Доорх "Нууц үг солих" хэсэгт одоогийн (түр) нууц үгээ, дараа нь өөрийн шинэ нууц үгээ бичнэ үү.</div></div>{% endif %}
+<div class="account-grid">
+  <section class="account-card" id="account-info">
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>Миний мэдээлэл</h2>
+    <dl class="account-info">
+      <dt>Нэвтрэх нэр</dt><dd>{{ session.user.username }}</dd>
+      <dt>Үүрэг</dt><dd>{{ role_label }}</dd>
+      {% if session.user.school %}<dt>Сургууль</dt><dd>{{ session.user.school }}</dd>{% endif %}
+      {% if klass %}<dt>Анги</dt><dd>{{ klass }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="account-card" id="account-username">
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg>Нэвтрэх нэр солих</h2>
+    <p>Шинэ нэрээрээ дараагийн удаа нэвтэрнэ.</p>
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="username">
+      {% if errors.username %}<p class="form-error" role="alert">{{ errors.username }}</p>{% endif %}
+      <label>Шинэ нэвтрэх нэр
+        <input name="username" required minlength="2" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"
+          pattern="[A-Za-z0-9._@+\-]{2,64}" value="{{ form.username or '' }}" placeholder="{{ session.user.username }}">
+      </label>
+      <p class="hint">2–64 тэмдэгт: латин үсэг, тоо болон . _ @ + -</p>
+      {{ pw("current_password", "Одоогийн нууц үг", "current-password") }}
+      <button type="submit">Нэр хадгалах</button>
+    </form>
+  </section>
+
+  <section class="account-card" id="account-recovery">
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-lifebuoy"></use></svg>Нууц үг сэргээх код</h2>
+    <p>Нууц үгээ мартвал энэ кодоор өөрөө шинэ нууц үг тохируулна.
+      {% if recovery_at %}<span class="rc-status ok">Код үүсгэсэн: {{ recovery_at }}</span>{% else %}<span class="rc-status none">Код хараахан үүсгээгүй</span>{% endif %}</p>
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="recovery">
+      {% if errors.recovery %}<p class="form-error" role="alert">{{ errors.recovery }}</p>{% endif %}
+      {{ pw("current_password", "Одоогийн нууц үг", "current-password") }}
+      <button type="submit">{{ "Шинэ код үүсгэх" if recovery_at else "Код үүсгэх" }}</button>
+      {% if recovery_at %}<p class="hint">Шинэ код үүсгэвэл хуучин код хүчингүй болно.</p>{% endif %}
+    </form>
+  </section>
+{% if session.user.role == "student" %}
+  <section class="account-card" id="account-export">
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Миний мэдээллийг татах</h2>
+    <p>Өдрийн бүртгэл, сүүлийн 100 хувийн тэмдэглэл ба нойрны бүртгэл, итгэлтэй хүний мэдээлэл болон чатын түүхээ Excel файлаар татаж авна.</p>
+    <a class="button-link" href="{{ url_for('my_export') }}"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Excel татах</a>
+  </section>
+{% endif %}
+
+  <section class="account-card" id="account-password">
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg>Нууц үг солих</h2>
+    <p>Бусдад хэлээгүй, дор хаяж 8 тэмдэгттэй нууц үг сонгоорой.</p>
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+      {% if errors.password %}<p class="form-error" role="alert">{{ errors.password }}</p>{% endif %}
+      {{ pw("current_password", "Одоогийн нууц үг", "current-password") }}
+      {{ pw("new_password", "Шинэ нууц үг", "new-password") }}
+      <div class="pw-meter" aria-hidden="true"><i></i></div>
+      <p class="hint" id="pw-hint">Урт байх тусам найдвартай.</p>
+      {{ pw("confirm_password", "Шинэ нууц үгээ давтах", "new-password") }}
+      <button type="submit">Нууц үг хадгалах</button>
+    </form>
+  </section>
+</div>
+<script>
+  document.querySelectorAll(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = b.parentNode.querySelector("input"), show = i.type === "password";
+      i.type = show ? "text" : "password"; b.setAttribute("aria-pressed", String(show));
+      b.setAttribute("aria-label", show ? "Нууц үгийг нуух" : "Нууц үгийг харуулах");
+    });
+  });
+  var meter = document.querySelector("[data-meter]");
+  if (meter) meter.addEventListener("input", function () {
+    var v = meter.value, sc = 0;
+    if (v.length >= 8) sc++; if (v.length >= 12) sc++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) sc++; if (/\d/.test(v)) sc++; if (/[^A-Za-z0-9]/.test(v)) sc++;
+    var lv = v.length < 8 ? 0 : sc <= 2 ? 1 : sc <= 3 ? 2 : 3;
+    var bar = document.querySelector(".pw-meter i");
+    bar.style.width = (v ? [20, 45, 75, 100][lv] : 0) + "%";
+    bar.style.background = ["#E5596B", "#F0A13A", "#8BC34A", "#2EAD6B"][lv];
+    document.getElementById("pw-hint").textContent = !v ? "Урт байх тусам найдвартай." : ["Хэт богино: дор хаяж 8 тэмдэгт", "Сул: тоо, тэмдэгт нэмээрэй", "Дунд зэрэг", "Хүчтэй"][lv];
+  });
+</script>
+{% endblock %}
+{% block tour %}[
+  {sel: "#account-info", icon: "user", text: "Энд нэвтрэх нэр, үүрэг, сургууль чинь харагдана."},
+  {sel: "#account-username", icon: "settings", text: "Нэвтрэх нэрээ солих бол шинэ нэр, одоогийн нууц үгээ бичнэ."},
+  {sel: "#account-recovery", icon: "lifebuoy", text: "Нууц үгээ мартвал ашиглах сэргээх кодоо эндээс авна."},
+  {sel: "#account-password", icon: "key", text: "Нууц үгээ солих бол одоогийнхоо дараа шинэ нууц үгээ хоёр удаа бичнэ. Нүдэн товчоор бичсэнээ харж болно."}
+]{% endblock %}

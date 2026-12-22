@@ -1,0 +1,44 @@
+{% extends "_public.html" if not session.user else "base.html" %}
+{% block title %}Сэргээх код · MoodMate{% endblock %}
+{% block content %}
+<section class="rc-page">
+  <div class="rc-head">
+    <span class="rc-badge"><svg class="ic" aria-hidden="true"><use href="#i-lifebuoy"></use></svg></span>
+    <small>{{ "НУУЦ ҮГ ШИНЭЧЛЭГДЛЭЭ" if after_reset else "СЭРГЭЭХ КОД" }}</small>
+    <h1>{{ "Шинэ сэргээх кодоо хадгалаарай" if after_reset else "Таны нууц үг сэргээх код" }}</h1>
+    <p>{% if after_reset %}Нууц үг амжилттай солигдлоо. Хуучин код хүчингүй боллоо.{% endif %}
+      Нууц үгээ мартвал энэ кодоор өөрөө шинэ нууц үг тохируулна. <b>Код зөвхөн одоо л харагдана.</b></p>
+  </div>
+  <div class="rc-card rc-show">
+    <p class="rc-user">Нэвтрэх нэр: <b>{{ username }}</b></p>
+    <div class="rc-code" id="rc-code">{{ code }}</div>
+    <div class="rc-actions">
+      <button type="button" class="ghost" id="rc-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg><span>Хуулах</span></button>
+      <button type="button" class="ghost" id="rc-save"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg><span>Файлаар хадгалах</span></button>
+    </div>
+    <ul class="rc-tips">
+      <li>Дэвтэртээ бичих, эсвэл утсандаа зураг авч хадгалаарай.</li>
+      <li>Бусдад бүү хэлээрэй: энэ код нууц үгтэй адил.</li>
+      <li>Код нэг л удаа ашиглагдана. Ашигласны дараа шинэ код гарна.</li>
+    </ul>
+    <label class="rc-confirm"><input type="checkbox" id="rc-ok"> <span>Кодоо хадгалсан</span></label>
+    <a class="button-link rc-next disabled" id="rc-next" aria-disabled="true" href="{{ url_for('login') if after_reset else url_for('dashboard') }}">{{ "Нэвтрэх" if after_reset else "Үргэлжлүүлэх" }}</a>
+  </div>
+</section>
+<script>
+(function () {
+  var code = document.getElementById("rc-code").textContent.trim(), ok = document.getElementById("rc-ok"), next = document.getElementById("rc-next");
+  document.getElementById("rc-copy").addEventListener("click", function (e) {
+    var b = e.currentTarget, done = function () { b.querySelector("span").textContent = "Хуулагдлаа ✓"; };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () {}); else done();
+  });
+  document.getElementById("rc-save").addEventListener("click", function () {
+    var blob = new Blob(["MoodMate сэргээх код\nНэвтрэх нэр: {{ username|e }}\nКод: " + code + "\n"], {type: "text/plain;charset=utf-8"});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "moodmate_sergeeh_kod.txt"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  ok.addEventListener("change", function () { next.classList.toggle("disabled", !ok.checked); next.setAttribute("aria-disabled", String(!ok.checked)); });
+  next.addEventListener("click", function (e) { if (!ok.checked) { e.preventDefault(); ok.parentNode.classList.add("shake"); setTimeout(function () { ok.parentNode.classList.remove("shake"); }, 500); } });
+})();
+</script>
+{% endblock %}

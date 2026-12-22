@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Агуулга · MoodMate{% endblock %}
+{% set KIND_ICON = {"Зөвлөгөө": "bulb", "Нийтлэл": "journal", "Дасгал": "breath", "Тест": "check"} %}
+{% set AUD_ICON = {"all": "users", "students": "smile", "parents": "home"} %}
+{% set AUD_HINT = {"all": "Сурагчийн нүүр + нийтийн нүүр хуудас", "students": "Зөвхөн манай сургуулийн сурагчид", "parents": "Нийтийн нүүр хуудасны «Эцэг эхчүүдэд»"} %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>{{ session.user.school }}</small><h1>Зөвлөмж, нийтлэл, дасгал, тест</h1>
+  <p>Бичээд «Нийтлэх» дарахад сонгосон хүмүүст шууд харагдана. «Ноорог» нь зөвхөн танд харагдана. Нийтэд нээлттэй хуудсанд сурагчийн нэр, хувийн мэдээлэл бүү бичээрэй.</p></div>
+</section>
+
+{% macro editor(f, errs, pre, is_new) -%}
+  <label class="ce-field">Гарчиг <span class="ce-count" data-count-for="{{ pre }}-title">0/120</span>
+    <input name="title" id="{{ pre }}-title" required maxlength="120" value="{{ f.title or '' }}" placeholder="жишээ нь: Шалгалтын өмнө тайвшрах 3 арга" data-preview="title"></label>
+  {% if errs.title %}<p class="form-error" role="alert">{{ errs.title }}</p>{% endif %}
+  <fieldset class="ce-field"><legend>Төрөл</legend>
+    <div class="ce-chips">{% for k in kinds %}
+      <label class="ce-chip"><input type="radio" name="kind" value="{{ k }}" data-preview="kind"{{ " checked" if (f.kind or "Зөвлөгөө") == k }}><span><svg class="ic" aria-hidden="true"><use href="#i-{{ KIND_ICON[k] }}"></use></svg>{{ k }}</span></label>
+    {% endfor %}</div></fieldset>
+  <label class="ce-field">Агуулга <span class="ce-count" data-count-for="{{ pre }}-body">0/5000</span>
+    <textarea name="body" id="{{ pre }}-body" required maxlength="5000" rows="5" placeholder="Сурагч, эцэг эхэд ойлгомжтой, богино өгүүлбэрээр бичээрэй." data-preview="body">{{ f.body or '' }}</textarea></label>
+  {% if errs.body %}<p class="form-error" role="alert">{{ errs.body }}</p>{% endif %}
+  <fieldset class="ce-field"><legend>Хэнд харагдах</legend>
+    <div class="ce-aud">{% for k, v in audiences.items() %}
+      <label class="ce-opt"><input type="radio" name="audience" value="{{ k }}" data-preview="audience"{{ " checked" if (f.audience or "all") == k }}><span><svg class="ic" aria-hidden="true"><use href="#i-{{ AUD_ICON[k] }}"></use></svg><b>{{ v }}</b><small>{{ AUD_HINT[k] }}</small></span></label>
+    {% endfor %}</div></fieldset>
+  {% if errs.audience %}<p class="form-error" role="alert">{{ errs.audience }}</p>{% endif %}
+  <div class="ce-submit">
+    <button type="submit" name="status" value="draft" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-pen"></use></svg><span>{{ "Ноорог хадгалах" if is_new else "Ноорог болгож хадгалах" }}</span></button>
+    <button type="submit" name="status" value="published"><svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg><span>{{ "Нийтлэх" if is_new else "Хадгалаад нийтлэх" }}</span></button>
+  </div>
+{%- endmacro %}
+
+<div class="ce-grid">
+  <section class="rc-card ce-new" id="ct-new">
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-pen"></use></svg>Шинэ агуулга</h2>
+    <form method="post" class="ce-form" data-preview-target="ce-preview" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+      {{ editor(form if not form.id else {}, errors if not form.id else {}, "new", True) }}
+    </form>
+  </section>
+  <aside class="ce-side">
+    <div class="ce-preview-box"><small class="step-kicker">УРЬДЧИЛАН ХАРАХ</small>
+      <p class="ce-where" id="ce-preview-where"></p>
+      <article class="tip ce-preview" id="ce-preview"><span class="ct-kind" data-p="kind">Зөвлөгөө</span><h3 data-p="title">Гарчиг энд харагдана</h3><p data-p="body">Агуулга энд харагдана.</p></article>
+    </div>
+  </aside>
+</div>
+
+<section class="ce-list" id="ct-list">
+  <div class="ce-list-head"><h2>Агуулгын жагсаалт <span class="count-chip">{{ items|length }}</span></h2>
+    <div class="ce-tabs" role="tablist">
+      <button type="button" role="tab" class="on" data-filter="all">Бүгд <b>{{ items|length }}</b></button>
+      <button type="button" role="tab" data-filter="published">Нийтэлсэн <b>{{ items|selectattr("status", "equalto", "published")|list|length }}</b></button>
+      <button type="button" role="tab" data-filter="draft">Ноорог <b>{{ items|selectattr("status", "equalto", "draft")|list|length }}</b></button>
+    </div></div>
+  {% if not items %}<p class="empty-note">Одоогоор агуулга алга. Дээрээс эхнийхээ агуулгыг бичээрэй.</p>{% endif %}
+  {% for it in items %}
+  {% set editing = form.id == it.id %}
+  <article class="ce-item" id="ct-{{ it.id }}" data-status="{{ it.status }}">
+    <div class="ce-item-main">
+      <span class="ce-kind-ic" aria-hidden="true"><svg class="ic"><use href="#i-{{ KIND_ICON.get(it.kind, 'bulb') }}"></use></svg></span>
+      <div class="ce-item-text">
+        <div class="ct-head"><span class="ct-kind">{{ it.kind }}</span><span class="ct-st {{ it.status }}">{{ statuses[it.status] }}</span><span class="ct-aud">{{ audiences[it.audience] }}</span></div>
+        <h3>{{ it.title }}</h3>
+        <p class="ce-excerpt">{{ it.body }}</p>
+        <small class="ce-meta">{{ it.updated_at[:16]|replace("T", " ") }} · {{ it.author }}</small>
+      </div>
+    </div>
+    <div class="ce-actions">
+      <button type="button" class="ghost ce-edit-btn" data-edit="ct-edit-{{ it.id }}" aria-expanded="{{ 'true' if editing else 'false' }}"><svg class="ic" aria-hidden="true"><use href="#i-pen"></use></svg><span>Засах</span></button>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="content_id" value="{{ it.id }}">
+        <button type="submit" class="{{ 'ghost' if it.status == 'published' else '' }} ce-toggle"><svg class="ic" aria-hidden="true"><use href="#i-{{ 'eye' if it.status == 'draft' else 'lock' }}"></use></svg><span>{{ "Ноорог болгох" if it.status == "published" else "Нийтлэх" }}</span></button></form>
+      <form method="post" onsubmit="return confirm('«{{ it.title }}»-г устгах уу? Буцааж сэргээх боломжгүй.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="content_id" value="{{ it.id }}">
+        <button type="submit" class="ce-del-btn" aria-label="Устгах"><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg><span>Устгах</span></button></form>
+    </div>
+    <form method="post" class="ce-form ce-edit" id="ct-edit-{{ it.id }}" novalidate{{ "" if editing else " hidden" }}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="update"><input type="hidden" name="content_id" value="{{ it.id }}">
+      {{ editor(form if editing else it, errors if editing else {}, "ct" ~ it.id, False) }}
+    </form>
+  </article>
+  {% endfor %}
+</section>
+<script>mmContentEditor(document.querySelector("main") || document.body);</script>
+{% endblock %}

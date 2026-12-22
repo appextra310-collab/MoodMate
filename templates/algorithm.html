@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Алгоритмын шалгалт · MoodMate{% endblock %}
+{% block content %}
+{% set TRUTH = {"severe": "Хүнд эрсдэл", "moderate": "Дунд эрсдэл", "none": "Эрсдэлгүй"} %}
+<section class="admin-hero">
+  <div><small>АЛГОРИТМЫН ҮНЭЛГЭЭ</small><h1>Алгоритмын шалгалт</h1>
+  <p>Туршилтын өгөгдөлд зарим сурагчид зориудаар эрсдэл оруулсан. Алгоритм тэднийг хэр зөв илрүүлж байгааг энд харьцуулна.</p><a class="button-link hero-dl" href="{{ url_for('algorithm_export') }}"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Excel татах</a></div>
+</section>
+<div class="kpis metrics">
+  <div class="kpi kpi-green"><span class="kpi-ic"><svg class="ic"><use href="#i-check"/></svg></span><strong>{{ tp }}</strong><small>Зөв илрүүлсэн</small><em>Эрсдэлтэй, дохио өгсөн</em></div>
+  <div class="kpi kpi-amber{% if not fp %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-flag"/></svg></span><strong>{{ fp }}</strong><small>Илүү дохио</small><em>Эрсдэлгүй ч дохио өгсөн</em></div>
+  <div class="kpi kpi-red{% if not fn %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-x-circle"/></svg></span><strong>{{ fn }}</strong><small>Алдсан</small><em>Эрсдэлтэй ч илрээгүй</em></div>
+  <div class="kpi kpi-blue"><span class="kpi-ic"><svg class="ic"><use href="#i-target"/></svg></span><strong>{{ "%.0f"|format(recall * 100) }}%</strong><small>Илрүүлэлт · Recall</small><em>Эрсдэлтэй {{ tp + fn }}-аас {{ tp }}-ыг олсон</em><div class="kpi-bar"><i style="width:{{ (recall * 100)|round }}%"></i></div></div>
+  <div class="kpi kpi-blue"><span class="kpi-ic"><svg class="ic"><use href="#i-chart"/></svg></span><strong>{{ "%.0f"|format(precision * 100) }}%</strong><small>Нарийвчлал · Precision</small><em>{{ tp + fp }} дохионоос {{ tp }} нь зөв</em><div class="kpi-bar"><i style="width:{{ (precision * 100)|round }}%"></i></div></div>
+</div>
+<section class="psy-table">
+<div class="table-head"><h2>Сурагч бүрийн дүн</h2><div class="seg" role="group" aria-label="Шүүх"><button type="button" class="on" data-f="">Бүгд</button><button type="button" data-f="miss">Зөрүүтэй</button><button type="button" data-f="risk">Эрсдэлтэй</button></div></div>
+<div class="table-wrap">
+<table class="alg-table">
+  <thead><tr><th>Сурагч</th><th>Бодит байдал</th><th>Алгоритм</th><th>Дүгнэлт</th><th>z оноо</th></tr></thead>
+  {% for row in rows %}
+  {% set flagged = row.level in ["Улаан", "Шар"] %}{% set actual = row.planted != "none" %}
+  {% set v = "ok" if flagged == actual else ("fp" if flagged else "fn") %}
+  <tbody data-v="{{ v }}" data-risk="{{ 1 if actual else 0 }}" class="{% if row.level == 'Улаан' %}row-red{% elif row.level == 'Шар' %}row-amber{% endif %}">
+  <tr>
+    <td class="name">{{ row.name }}</td>
+    <td><span class="alg-truth t-{{ row.planted }}">{{ TRUTH.get(row.planted, row.planted) }}</span></td>
+    <td><span class="level-pill level-{{ row.level }}">{{ row.level }}</span></td>
+    <td>{% if v == "ok" %}<span class="alg-verdict v-ok"><svg class="ic"><use href="#i-tick"/></svg>Зөв</span>{% elif v == "fp" %}<span class="alg-verdict v-fp">Илүү дохио</span>{% else %}<span class="alg-verdict v-fn">Алдсан</span>{% endif %}</td>
+    <td>{% if row.z == row.z and row.z is not none %}{% set zc = [[row.z, -3]|max, 3]|min %}<div class="zbar"><span><i style="left:{{ ((zc + 3) / 6 * 100)|round }}%"></i></span>{{ "%.2f"|format(row.z) }}</div>{% else %}—{% endif %}</td>
+  </tr>
+  <tr class="sub"><td colspan="5" class="reason">{{ row.reason }}</td></tr>
+  </tbody>
+  {% endfor %}
+</table>
+</div>
+<p class="alg-note"><b>z оноо</b> нь сурагчийн сүүлийн 7 хоногийн дундаж үнэлгээ өөрийнх нь суурь түвшнээс хэр их зөрж байгааг харуулна. −1-ээс доош бол Шар, −2-оос доош бол Улаан. Мөн 2 ба түүнээс доош үнэлгээ дараалан гарвал дохио өгнө. Алгоритм нь оношилгоо биш, сэтгэл зүйчийн анхаарлыг чиглүүлэх туслах хэрэгсэл.</p>
+</section>
+<script>
+(function () {
+  var seg = document.querySelector(".psy-table .seg");
+  if (seg) seg.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    var f = b.getAttribute("data-f");
+    document.querySelectorAll(".psy-table tbody[data-v]").forEach(function (tb) {
+      tb.hidden = f === "miss" ? tb.getAttribute("data-v") === "ok" : f === "risk" ? tb.getAttribute("data-risk") !== "1" : false; }); });
+})();
+</script>
+{% endblock %}

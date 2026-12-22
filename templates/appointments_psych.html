@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Уулзалтын хүсэлтүүд · MoodMate{% endblock %}
+{% block content %}
+<section class="consultation-header">
+  <div><small>СУРАГЧДЫН ХҮСЭЛТ</small><h1>Уулзалтын хүсэлтүүд</h1>
+    <p>Зөвхөн танай сургуулийн сурагчдын хүсэлтийг харах, баталгаажуулах боломжтой.</p>
+  </div>
+</section>
+<div class="consultation-layout">
+  <section class="consultation-main">
+    <div class="consultation-card">
+      <div class="section-heading"><div><small class="step-kicker">УУЛЗАЛТЫН ХҮСЭЛТ</small><h2>Өдөр, цагийн жагсаалт</h2></div></div>
+      {% if appointments %}
+      <div class="my-appointments">
+        {% for item in appointments %}
+        <article class="my-appointment status-card status-{% if item.status == 'declined' %}cancelled{% else %}{{ item.status }}{% endif %}">
+          <div class="appointment-card-heading">
+            <div class="appointment-date-badge"><span>{{ item.appointment_date[8:10] }}</span>
+              <strong>{{ item.student_name }} · {{ item.student_class }} {{ item.student_group }} бүлэг</strong></div>
+            <span class="status-pill status-{% if item.status == 'declined' %}cancelled{% else %}{{ item.status }}{% endif %}">
+              {% if item.status == "pending" %}Хүлээгдэж байна{% elif item.status == "confirmed" %}Баталгаажсан{% elif item.status == "declined" %}Татгалзсан{% else %}Цуцалсан{% endif %}
+            </span>
+          </div>
+          <p>{{ item.appointment_date }} · {{ item.slot }} · Хүсэлт: {{ item.created_at[:16].replace("T", " ") }}</p>
+          {% if item.status == "pending" %}
+          <div class="inline-actions">
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="appointment_id" value="{{ item.id }}">
+              <input type="hidden" name="action" value="confirm">
+              <button type="submit">Баталгаажуулах</button>
+            </form>
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="appointment_id" value="{{ item.id }}">
+              <input type="hidden" name="action" value="decline">
+              <button class="subtle-danger" type="submit">Татгалзах</button>
+            </form>
+          </div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span>♡</span>Одоогоор уулзах хүсэлт ирээгүй байна.</div>
+      {% endif %}
+    </div>
+  </section>
+  {% if contacts %}
+  <aside class="consultation-side">
+    <details class="consultation-card trusted-contact-list">
+      <summary>Итгэлтэй холбоо барих хүмүүс ({{ contacts|length }})</summary>
+      <p class="muted-copy">Эдгээр мэдээллийг сурагч өөрөө хадгалсан. Зөвхөн танай сургуулийн сурагчдын мэдээлэл харагдана.</p>
+        {% for contact in contacts %}
+        <article class="trusted-contact staff-contact">
+          <h3>{{ contact.student_name }} · {{ contact.student_class }} {{ contact.student_group }}</h3>
+          <p><strong>{{ contact.name }}</strong>{% if contact.relationship %} · {{ contact.relationship }}{% endif %}<br>
+            <a href="tel:{{ contact.phone|replace(' ', '') }}">{{ contact.phone }}</a></p>
+        </article>
+        {% endfor %}
+    </details>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

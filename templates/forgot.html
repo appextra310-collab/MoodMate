@@ -1,0 +1,79 @@
+{% extends "_public.html" %}
+{% block title %}Нууц үг сэргээх · MoodMate{% endblock %}
+{% macro pw(name, label) -%}
+  <label>{{ label }}
+    <span class="pw-wrap"><input type="password" name="{{ name }}" autocomplete="new-password" required minlength="8" maxlength="128">
+      <button type="button" class="pw-eye" aria-label="Нууц үгийг харуулах" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"></use></svg></button></span>
+  </label>
+{%- endmacro %}
+{% block content %}
+<section class="rc-page">
+  <div class="rc-head">
+    <span class="rc-badge"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg></span>
+    <small>НУУЦ ҮГ СЭРГЭЭХ</small>
+    <h1>Нууц үгээ мартсан уу?</h1>
+    <p>Санаа зоволтгүй. Доорх хоёр аргын аль нэгээр дансаа сэргээгээрэй.</p>
+  </div>
+  <div class="rc-tabs" role="tablist">
+    <a role="tab" href="{{ url_for('forgot', tab='code') }}" class="{{ 'on' if tab == 'code' }}" aria-selected="{{ 'true' if tab == 'code' else 'false' }}"><b>1</b>Сэргээх код надад байгаа</a>
+    <a role="tab" href="{{ url_for('forgot', tab='request') }}" class="{{ 'on' if tab == 'request' }}" aria-selected="{{ 'true' if tab == 'request' else 'false' }}"><b>2</b>Код байхгүй</a>
+  </div>
+  {% if tab == "code" %}
+  <form method="post" class="rc-card" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="code">
+    <h2>Сэргээх кодоор шинэ нууц үг тохируулах</h2>
+    <p class="hint">Бүртгүүлэх үед эсвэл "Бүртгэл" хуудаснаас авсан <b>XXXX-XXXX-XXXX</b> хэлбэрийн код.</p>
+    {% if errors.code %}<p class="form-error" role="alert">{{ errors.code }}</p>{% endif %}
+    <label>Нэвтрэх нэр эсвэл и-мэйл
+      <input name="username" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ form.username or '' }}">
+    </label>
+    <label>Сэргээх код
+      <input name="code" required maxlength="20" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN" class="rc-code-input">
+    </label>
+    {{ pw("new_password", "Шинэ нууц үг") }}
+    {{ pw("confirm_password", "Шинэ нууц үгээ давтах") }}
+    <button type="submit">Нууц үгээ шинэчлэх</button>
+  </form>
+  {% else %}
+  {% if done %}
+  <div class="rc-card rc-done" role="status">
+    <span class="rc-done-ic">✓</span>
+    <h2>Хүсэлт илгээгдлээ</h2>
+    <p>Хэрэв ийм данс байгаа бол хүсэлт таны сургуулийн сэтгэл зүйчид (багш, сэтгэл зүйчийнх бол админд) очсон.</p>
+    <ol class="rc-steps">
+      <li>Сэтгэл зүйч тань руугаа биечлэн очиж уулзаарай.</li>
+      <li>Тэр танд <b>түр нууц үг</b> өгнө.</li>
+      <li>Түр нууц үгээрээ нэвтэрмэгц шинэ нууц үгээ тохируулна.</li>
+    </ol>
+    <a class="button-link" href="{{ url_for('login') }}">Нэвтрэх хуудас руу</a>
+  </div>
+  {% else %}
+  <form method="post" class="rc-card" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="request">
+    <h2>Сэтгэл зүйчээс тусламж хүсэх</h2>
+    <p class="hint">Хүсэлт таны сургуулийн сэтгэл зүйчид очно. Тэр таны хэн болохыг шалгаад түр нууц үг өгнө.</p>
+    {% if errors.request %}<p class="form-error" role="alert">{{ errors.request }}</p>{% endif %}
+    <label>Нэвтрэх нэр эсвэл и-мэйл
+      <input name="username" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ form.username or '' }}">
+    </label>
+    <label>Нэмэлт тайлбар <small>(заавал биш)</small>
+      <input name="note" maxlength="300" placeholder="Жишээ: 7А анги, утсаа сольсон">
+    </label>
+    <button type="submit">Хүсэлт илгээх</button>
+    <p class="hint">Нэвтрэх нэрээ ч мартсан бол сургуулийнхаа сэтгэл зүйчид шууд хандаарай. Тэр таны нэвтрэх нэрийг харж чадна.</p>
+  </form>
+  {% endif %}
+  {% endif %}
+  <a class="back" href="{{ url_for('login') }}">← Нэвтрэх хуудас руу буцах</a>
+</section>
+<script>
+  document.querySelectorAll(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = b.parentNode.querySelector("input"), show = i.type === "password";
+      i.type = show ? "text" : "password"; b.setAttribute("aria-pressed", String(show));
+    });
+  });
+</script>
+{% endblock %}

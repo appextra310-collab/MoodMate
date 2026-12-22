@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Тусламж · MoodMate{% endblock %}
+{% block content %}
+<section class="journal-header journal-page-header">
+  <div><small>ТУСЛАМЖ</small><h1>Тусламж авах</h1></div>
+  <span>Хэцүү үед ганцаараа бүү үлдээрэй.</span>
+</section>
+<section class="emergency-help">
+  <div class="emergency-copy">
+    <span class="emergency-icon" aria-hidden="true">!</span>
+    <div><h2>Яаралтай тусламж хэрэгтэй юу?</h2>
+      <p>Аюул тулгарсан эсвэл өөрийгөө хамгаалж чадахгүй байвал цаг захиалахыг бүү хүлээгээрэй.</p>
+      <a class="emergency-button" href="tel:108">108 руу залгах</a>
+    </div>
+  </div>
+  <article class="trusted-contact">
+    <h3>Итгэдэг насанд хүрсэн хүн</h3>
+    <p>Холбоо барих хүний мэдээллийг зөвхөн та болон сургуулийнхаа сэтгэл зүйч харна.</p>
+    {% if contact %}
+      <p><strong>{{ contact.name }}</strong><br>
+        <a href="tel:{{ contact.phone|replace(' ', '') }}">{{ contact.phone }}</a></p>
+      <details>
+        <summary>Холбоо барих хүн засах</summary>
+        <form class="trusted-contact-form" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="save_contact">
+          <label>Нэр<input name="name" maxlength="80" required value="{{ contact.name }}"></label>
+          <label>Утас<input name="phone" type="tel" maxlength="24" required value="{{ contact.phone }}"></label>
+          <button type="submit">Хадгалах</button>
+        </form>
+      </details>
+      <form method="post" onsubmit="return confirm('Итгэлтэй хүний мэдээллийг устгах уу?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="delete_contact">
+        <button class="subtle-danger" type="submit">Мэдээллийг устгах</button>
+      </form>
+    {% else %}
+      <details open>
+        <summary>Холбоо барих хүн нэмэх</summary>
+        <form class="trusted-contact-form" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="save_contact">
+          <label>Нэр<input name="name" maxlength="80" required></label>
+          <label>Утас<input name="phone" type="tel" maxlength="24" required></label>
+          <button type="submit">Хадгалах</button>
+        </form>
+      </details>
+    {% endif %}
+  </article>
+</section>
+<div class="help-grid">
+  <a class="help-card-link" href="{{ url_for('student_chat') }}"><article class="card"><h2>Сэтгэл зүйчтэй бичих</h2><p>Сургуулийнхаа сэтгэл зүйчид мессеж илгээх.</p></article></a>
+  <a class="help-card-link" href="{{ url_for('appointments') }}"><article class="card"><h2>Уулзах цаг авах</h2><p>Өөрт тохирох сул цагийг сонгох.</p></article></a>
+  <a class="help-card-link" href="{{ url_for('breathing') }}"><article class="card"><h2>Амьсгалын дасгал</h2><p>4 · 4 · 4 хэмнэлээр тайвшрах.</p></article></a>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+data/.secret_key
+__pycache__/
+.venv/
+data/chat.sqlite3
+data/moodmate.sqlite3
+data/*.sqlite3
+*.zip
+deploy_live/

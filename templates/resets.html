@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Нууц үг сэргээх хүсэлт · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>{{ "АДМИН" if session.user.role == "admin" else session.user.school }}</small><h1>Нууц үг сэргээх хүсэлт</h1>
+  <p>Хүсэлт илгээсэн хүнийг биечлэн шалгаад түр нууц үг өгнө. Тэр нэвтэрмэгц шинэ нууц үгээ заавал тохируулна.</p></div>
+</section>
+{% if issued %}
+<div class="rc-card rc-issued" role="status">
+  <h2>✓ {{ issued.username }}-д түр нууц үг үүслээ</h2>
+  <div class="rc-code">{{ issued.password }}</div>
+  <p class="hint">Энэ нууц үгийг <b>зөвхөн өөрт нь биечлэн</b> өгнө үү. Хуудсаа хаавал дахин харагдахгүй.</p>
+</div>
+{% endif %}
+<section class="rs-list">
+  <h2>Хүлээгдэж буй <span class="count-chip">{{ requests|length }}</span></h2>
+  {% if not requests %}<p class="empty-note">Одоогоор хүсэлт алга.</p>{% endif %}
+  {% for r in requests %}
+  <article class="rs-item">
+    <div class="rs-who">
+      <strong>{{ r.student_name or r.username }}</strong>
+      <small>{{ r.username }} · {{ role_names.get(r.role, r.role) }}{% if r.student_class %} · {{ r.student_class }} анги · {{ r.student_group }} бүлэг{% endif %}{% if session.user.role == "admin" and r.school %} · {{ r.school }}{% endif %}</small>
+      {% if r.note %}<p class="rs-note">“{{ r.note }}”</p>{% endif %}
+      <small class="rs-at">{{ r.requested_at.replace("T", " ")[:16] }}</small>
+    </div>
+    <div class="rs-act">
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_id" value="{{ r.id }}"><input type="hidden" name="action" value="issue">
+        <button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span>Түр нууц үг өгөх</span></button></form>
+      <form method="post" onsubmit="return confirm('Хүсэлтийг хаах уу?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="request_id" value="{{ r.id }}"><input type="hidden" name="action" value="dismiss">
+        <button type="submit" class="ghost">Хаах</button></form>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% if history %}
+<section class="rs-list rs-history">
+  <h2>Сүүлд шийдсэн</h2>
+  {% for r in history %}
+  <div class="rs-row"><span>{{ r.student_name or r.username }} <small>{{ r.username }}</small></span><span class="rs-st rs-{{ r.status }}">{{ "Түр нууц үг өгсөн" if r.status == "done" else "Хаасан" }}</span><small>{{ (r.handled_at or "").replace("T", " ")[:16] }} · {{ r.handled_by }}</small></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

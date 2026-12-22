@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Мүүди хувцаслах · MoodMate{% endblock %}
+{% block content %}
+<section class="journal-header wd-header">
+  <div><small>МИНИЙ МҮҮДИ</small><h1>Мүүдиг хувцаслах</h1></div>
+  <span>Та {{ days }} өдөр мэдрэмжээ тэмдэглэжээ. Олон өдөр бүртгэх тусам шинэ хэрэгсэл нээгдэнэ.</span>
+</section>
+<div id="wardrobe"></div>
+<form method="post" id="wardrobe-form" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+<noscript><p class="flash">Мүүдиг хувцаслахад JavaScript шаардлагатай.</p></noscript>
+<script type="application/json" id="wardrobe-data">{{ wardrobe|tojson }}</script>
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("wardrobe-data").textContent);
+    var form = document.getElementById("wardrobe-form");
+    mmWardrobe(document.getElementById("wardrobe"), data, function (ids) {
+      form.querySelectorAll('input[name="accessory"]').forEach(function (i) { i.remove(); });
+      (ids.length ? ids : [""]).forEach(function (id) {
+        var i = document.createElement("input"); i.type = "hidden"; i.name = "accessory"; i.value = id; form.appendChild(i);
+      });
+      form.submit();
+    });
+  })();
+</script>
+{% endblock %}
+{% block tour %}[
+  {sel: ".wd-preview", icon: "shirt", text: "Энд Мүүди чинь харагдана. Сонгосон хэрэгсэл шууд өмсөгдөнө."},
+  {sel: ".wd-moods", icon: "help", text: "Мүүдигийн төрхийг сольж, хувцас нь ямар харагдахыг үзээрэй."},
+  {sel: ".wd-tabs", icon: "list", text: "Ангиллаар нь шүүнэ: малгай, шил, цүнх, гарт барих гэх мэт. «Өмссөн» нь одоо өмссөн бүхнийг харуулна."},
+  {sel: ".wd-grid", icon: "check", text: "Хэрэгсэл дээр дарвал өмсөнө, дахин дарвал тайлна. Нэг ангилалд нэг л зүйл өмсөнө."},
+  {sel: ".wd-tools", icon: "shuffle", text: "«Санамсаргүй» товч шинэ хослол санал болгоно, «Бүгдийг тайлах» бүгдийг арилгана."},
+  {sel: ".wd-savebar", icon: "tick", text: "Таалагдсан бол «Хадгалах» дарна. Хадгалахгүй гарвал өөрчлөлт алга болно."}
+]{% endblock %}

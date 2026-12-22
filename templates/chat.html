@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Чат · MoodMate{% endblock %}
+{% block body_class %} class="mm-chat-page"{% endblock %}
+{% block content %}
+<section class="chat-shell" id="chat"
+  data-student-id="{{ thread_student_id }}"
+  data-role="{{ 'psychologist' if is_psych else 'student' }}"
+  data-send-url="{{ url_for('chat_send') }}"
+  data-poll-url="{{ url_for('chat_poll') }}"
+  data-read-upto="{{ read_upto }}">
+
+  <header class="chat-header">
+    {% if is_psych %}
+      <a class="chat-back" href="{{ url_for('psychologist_chats') }}" aria-label="Жагсаалт руу буцах"><svg class="ic"><use href="#i-back"></use></svg></a>
+      <div class="chat-avatar chat-avatar-student" aria-hidden="true">{{ thread_name[:1] }}</div>
+      <div class="chat-title">
+        <strong>{{ thread_name }}</strong>
+        <small>{{ thread_meta }}</small>
+      </div>
+    {% else %}
+      <a class="chat-back mobile-only" href="{{ url_for('student') }}" aria-label="Нүүр рүү буцах"><svg class="ic"><use href="#i-back"></use></svg></a>
+      <img class="chat-avatar" src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="">
+      <div class="chat-title">
+        <strong>Сургуулийн сэтгэл зүйч</strong>
+        <small>Зөвхөн сэтгэл зүйч уншина</small>
+      </div>
+    {% endif %}
+  </header>
+
+  {% if not is_psych %}
+  <div class="chat-safety" id="chat-safety" hidden role="alert">
+    <p><strong>Чи ганцаараа биш.</strong> Яаралтай бол <a href="tel:108">108</a> руу залга,
+    эсвэл итгэдэг насанд хүрсэн хүндээ одоо хэл. Сэтгэл зүйч чиний мессежийг түрүүлж харна.</p>
+    <button type="button" class="chat-safety-close" id="chat-safety-close" aria-label="Хаах">×</button>
+  </div>
+  {% endif %}
+
+  <div class="chat-log" id="chat-log" aria-live="polite">
+    <div class="chat-empty" id="chat-empty" {% if messages %}hidden{% endif %}>
+      {% if is_psych %}
+        Энэ сурагчтай одоогоор мессеж алга. Эхлээд мэндчилгээ бичээрэй.
+      {% else %}
+        <img src="{{ url_for('mudi_sprite', name='love') }}" alt="" width="120" height="120">
+        <p>Сэтгэлд чинь юу байгааг энд бичээрэй. Зөвхөн чиний сургуулийн сэтгэл зүйч уншина.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="chat-quick" id="chat-quick">
+    {% if is_psych %}
+      {% for text in ["Сайн байна уу, би сонсож байна.", "Энэ талаар арай дэлгэрэнгүй хэлж болох уу?", "Маргааш завсарлагаар уулзах уу?", "Бичсэнд баярлалаа. Чи зөв зүйл хийлээ."] %}
+      <button type="button" class="chat-chip">{{ text }}</button>
+      {% endfor %}
+    {% else %}
+      {% for text in ["Сайн байна уу", "Надад ярилцах хүн хэрэгтэй байна", "Уулзах цаг авмаар байна", "Одоо гайгүй болсон"] %}
+      <button type="button" class="chat-chip">{{ text }}</button>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <form class="chat-form" id="chat-form" method="post" action="{{ url_for('chat_send') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="student_id" value="{{ thread_student_id }}">
+    <label class="visually-hidden" for="chat-body">Мессеж</label>
+    <textarea id="chat-body" name="body" rows="1" maxlength="{{ max_length }}"
+      placeholder="Мессеж бичих…" required></textarea>
+    <button type="submit" id="chat-send" aria-label="Илгээх"><svg class="ic"><use href="#i-send"></use></svg></button>
+  </form>
+  <div class="chat-meta"><span id="chat-status" role="status"></span><span id="chat-count"></span></div>
+</section>
+
+<script id="chat-initial" type="application/json">{{ messages|tojson }}</script>
+<script>
+(() => {
+  const root = document.getElementById("chat");
+  const log = document.getElementById("chat-log");
+  const empty = document.getElementById("chat-empty");
+  const form = document.getElementById("chat-form");
+  const body = document.getElementById("chat-body");
+  const sendBtn = document.getElementById("chat-send");
+  const statusEl = document.getElementById("chat-status");
+  const countEl = document.getElementById("chat-count");
+  const safety = document.getElementById("chat-safety");
+  const me = root.dataset.role;
+  const maxLength = Number(body.maxLength);
+  let lastId = 0;
+  let readUpto = Number(root.dataset.readUpto || 0);
+  const all = [];
+  const seen = new Set();
+  const peerAvatar = me === "psychologist"
+    ? `<span class="mini-avatar chat-avatar-student" aria-hidden="true">${mmEsc((document.querySelector(".chat-title strong") || {}).textContent || "").slice(0, 1)}</span>`
+    : `<img class="mini-avatar" src="${document.querySelector(".chat-header img.chat-avatar").src}" alt="">`;
+  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+  const norm = (m) => ({ id: m.id, role: m.sender_role, body: m.body, at: m.created_at, urgent: m.urgent });
+
+  function draw(newIds) {
+    empty.hidden = all.length > 0;
+    const html = mmChatHTML(all, { me, flagUrgent: me === "psychologist", readUpto, peerAvatar, newIds });
+    log.querySelectorAll(".chat-day, .chat-row").forEach((el) => el.remove());
+    log.insertAdjacentHTML("beforeend", html);
+  }
+
+  function addAll(list, animate) {
+    const stick = nearBottom();
+    const fresh = new Set();
+    list.forEach((m) => {
+      if (seen.has(m.id)) return;
+      seen.add(m.id); all.push(norm(m)); lastId = Math.max(lastId, m.id);
+      if (animate) fresh.add(m.id);
+    });
+    if (!fresh.size && !animate) { draw(); return; }
+    draw(fresh);
+    if (stick || list.some((m) => m.sender_role === me)) log.scrollTop = log.scrollHeight;
+  }
+
+  function showSafety() {
+    if (!safety) return;
+    safety.hidden = false;
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  }
+  const closeBtn = document.getElementById("chat-safety-close");
+  if (closeBtn) closeBtn.addEventListener("click", () => { safety.hidden = true; });
+
+  function autosize() {
+    body.style.height = "auto";
+    body.style.height = Math.min(body.scrollHeight, 160) + "px";
+    const left = maxLength - body.value.length;
+    countEl.textContent = left < 150 ? `${left} тэмдэгт үлдлээ` : "";
+    sendBtn.disabled = !body.value.trim();
+  }
+
+  async function send(text) {
+    text = text.trim();
+    if (!text) return;
+    sendBtn.disabled = true;
+    statusEl.textContent = "Илгээж байна…";
+    const data = new FormData(form);
+    data.set("body", text);
+    try {
+      const res = await fetch(root.dataset.sendUrl, {
+        method: "POST", body: data, headers: { "X-Requested-With": "fetch" },
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Илгээж чадсангүй.");
+      body.value = "";
+      autosize();
+      addAll([json.message], true);
+      if (json.message.urgent) showSafety();
+      statusEl.textContent = "Илгээгдлээ";
+      setTimeout(() => { if (statusEl.textContent === "Илгээгдлээ") statusEl.textContent = ""; }, 2000);
+    } catch (err) {
+      statusEl.textContent = err.message === "Failed to fetch"
+        ? "Интернэт тасарсан байна. Мессеж чинь хадгалагдсан хэвээр, дахин илгээгээрэй."
+        : err.message;
+    } finally {
+      sendBtn.disabled = !body.value.trim();
+      body.focus();
+    }
+  }
+
+  async function poll() {
+    if (document.hidden) return;
+    try {
+      const url = `${root.dataset.pollUrl}?student_id=${root.dataset.studentId}&after=${lastId}`;
+      const res = await fetch(url, { headers: { "X-Requested-With": "fetch" } });
+      if (!res.ok) return;
+      const json = await res.json();
+      const changed = json.read_upto !== undefined && json.read_upto !== readUpto;
+      if (json.read_upto !== undefined) readUpto = json.read_upto;
+      if (json.messages.length) addAll(json.messages, true);
+      else if (changed) draw();
+    } catch (_) { /* дараагийн удаа дахин оролдоно */ }
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); send(body.value); });
+  body.addEventListener("input", autosize);
+  body.addEventListener("keydown", (e) => {
+    // Компьютер дээр Enter = илгээх, Shift+Enter = шинэ мөр. Утсан дээр Enter = шинэ мөр.
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(pointer:fine)").matches) {
+      e.preventDefault();
+      send(body.value);
+    }
+  });
+  document.querySelectorAll(".chat-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      body.value = body.value ? `${body.value} ${chip.textContent}` : chip.textContent;
+      autosize();
+      body.focus();
+    });
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+  const initial = JSON.parse(document.getElementById("chat-initial").textContent);
+  addAll(initial, false);
+  log.scrollTop = log.scrollHeight;
+  const lastMine = [...initial].reverse().find((m) => m.sender_role === "student");
+  if (me === "student" && lastMine && lastMine.urgent) showSafety();
+  autosize();
+  setInterval(poll, 5000);
+})();
+</script>
+{% endblock %}
+{% block tour %}[
+  {sel: ".chat-log", icon: "chat", text: "Мессежүүд энд харагдана. Уншсан бол «Уншсан» гэж гарна."},
+  {sel: ".chat-quick", icon: "send", text: "Бэлэн хариултуудаас нэг дарж хурдан бичиж болно."},
+  {sel: ".chat-form", icon: "send", text: "Мессежээ бичээд илгээх товчийг дарна."}
+]{% endblock %}

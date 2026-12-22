@@ -1,0 +1,279 @@
+import base64
+import io
+import os
+import tempfile
+import unittest
+from datetime import timedelta
+from pathlib import Path
+
+from openpyxl import load_workbook
+from PIL import Image
+
+
+_TEMP = tempfile.TemporaryDirectory(prefix="moodmate-tests-")
+os.environ["MOODMATE_DB"] = str(Path(_TEMP.name) / "moodmate.sqlite3")
+os.environ["MOODMATE_SECRET_KEY"] = "moodmate-test-secret"
+os.environ["MOODMATE_SECURE_COOKIES"] = "0"
+
+import chat
+import db
+
+chat.DB_PATH = Path(_TEMP.name) / "chat.sqlite3"
+
+import flask_app
+
+
+class SupportPagesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = flask_app.app
+        cls.app.config.update(TESTING=True)
+        with db.connect():
+            pass
+
+    def setUp(self):
+        with db.connect() as conn:
+            conn.execute("DELETE FROM student_journals")
+            conn.execute("DELETE FROM sleep_records")
+            conn.execute("DELETE FROM trusted_contacts")
+            conn.execute("DELETE FROM appointments")
+
+    def client_as(self, username):
+        user = db.get_user(username)
+        self.assertIsNotNone(user)
+        client = self.app.test_client()
+        with client.session_transaction() as state:
+            state["user"] = {
+                key: user.get(key)
+                for key in ("user_id", "username", "role", "student_id", "school", "class")
+            }
+            state["csrf_token"] = "test-csrf-token"
+        return client, user
+
+    @staticmethod
+    def appointment_date():
+        today = flask_app.demo_today().date()
+        monday = today - timedelta(days=today.weekday())
+        return next((monday + timedelta(days=offset) for offset in range(7)
+                     if monday + timedelta(days=offset) >= today)).isoformat()
+
+    def test_journal_is_student_private_and_rejects_invalid_drawing(self):
+        student_client, student = self.client_as("s01")
+        response = student_client.post("/journal", data={
+            "csrf_token": "test-csrf-token",
+            "action": "save",
+            "mood": "4",
+            "body": "Private journal text",
+        })
+        self.assertEqual(response.status_code, 302)
+
+        other_client, _ = self.client_as("s02")
+        self.assertNotIn(b"Private journal text", other_client.get("/journal").data)
+
+        psychologist_client, _ = self.client_as("p1")
+        self.assertNotIn(b"Private journal text", psychologist_client.get("/appointments").data)
+
+        before = len(db.journal_entries(student["student_id"], 100))
+        response = student_client.post("/journal", data={
+            "csrf_token": "test-csrf-token",
+            "action": "save",
+            "mood": "4",
+            "drawing_data": "data:image/png;base64,not-a-png",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(db.journal_entries(student["student_id"], 100)), before)
+
+    def test_journal_shows_video_matching_mood_and_drawing_tools(self):
+        client, _ = self.client_as("s01")
+        response = client.get("/journal")
+        self.assertEqual(response.status_code, 200)
+        for expected in (
+            "Маш сайн", "Дунд зэрэг", "Маш муу", "Маркер", "Арилгагч",
+            "Бичиж эсвэл зурж болно", "data-tool=\"shape\"", "sticker-mudi-fun",
+        ):
+            self.assertIn(expected.encode("utf-8"), response.data)
+
+    def test_journal_uses_correct_mascot_spelling(self):
+        client, _ = self.client_as("s01")
+        response = client.get("/journal")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("МҮҮДИ".encode("utf-8"), response.data)
+        self.assertIn("Баяртай Мүүди".encode("utf-8"), response.data)
+
+    def test_breathing_page_uses_updated_guidance(self):
+        client, _ = self.client_as("s01")
+        response = client.get("/breathing")
+        self.assertEqual(response.status_code, 200)
+        for expected in (
+            "Хамраараа зөөлөн амьсгалаа аваарай",
+            "Амьсгалаа түгжээрэй",
+            "Амаараа амьсгалаа зөөлөн үлээж гаргаарай",
+        ):
+            self.assertIn(expected.encode("utf-8"), response.data)
+        for stale in (
+            "Амьсгаа аваарай",
+            "Барьж тээж байгаарай",
+            "Амьсгаа гүйцээж хөөлөөрэй",
+        ):
+            self.assertNotIn(stale.encode("utf-8"), response.data)
+
+    def test_student_advice_uses_correct_mascot_spelling(self):
+        client, _ = self.client_as("s01")
+        response = client.get("/student")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Мүүди-тэй хамт".encode("utf-8"), response.data)
+
+    def test_sleep_duration_spans_midnight(self):
+        client, user = self.client_as("s01")
+        response = client.post("/sleep", data={
+            "csrf_token": "test-csrf-token",
+            "bedtime": "22:30",
+            "wake_time": "07:00",
+            "quality": "5",
+        })
+        self.assertEqual(response.status_code, 302)
+        saved = db.sleep_record(user["student_id"], flask_app.demo_today().date().isoformat())
+        self.assertEqual(saved["duration_minutes"], 510)
+
+    def test_sleep_page_shows_duration_summary_and_recent_chart(self):
+        client, user = self.client_as("s01")
+        today = flask_app.demo_today().date().isoformat()
+        db.save_sleep_record(user["student_id"], today, "22:30", "07:00", 510, 5)
+
+        response = client.get("/sleep")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("8 цаг 30 мин".encode("utf-8"), response.data)
+        self.assertIn("1/1".encode("utf-8"), response.data)
+        self.assertIn(b"sleep-chart-column", response.data)
+
+    def test_help_page_matches_support_and_trusted_contact_flow(self):
+        client, _ = self.client_as("s01")
+        response = client.get("/help")
+        self.assertEqual(response.status_code, 200)
+        for expected in (
+            "Яаралтай тусламж хэрэгтэй юу?", "108 руу залгах",
+            "Итгэдэг насанд хүрсэн хүн", "Холбоо барих хүн нэмэх",
+            "Сэтгэл зүйчтэй бичих", "Амьсгалын дасгал",
+        ):
+            self.assertIn(expected.encode("utf-8"), response.data)
+
+    def test_journal_drawing_is_validated_and_included_in_export(self):
+        client, _ = self.client_as("s01")
+        image_buffer = io.BytesIO()
+        Image.new("RGB", (900, 320), "white").save(image_buffer, format="PNG")
+        drawing_data = "data:image/png;base64," + base64.b64encode(image_buffer.getvalue()).decode("ascii")
+        response = client.post("/journal", data={
+            "csrf_token": "test-csrf-token",
+            "action": "save",
+            "mood": "3",
+            "drawing_data": drawing_data,
+        })
+        self.assertEqual(response.status_code, 302)
+
+        response = client.get("/account/export.xlsx")
+        self.assertEqual(response.status_code, 200)
+        workbook = load_workbook(io.BytesIO(response.data))
+        journal_sheet = next(sheet for sheet in workbook.worksheets if sheet.title == "Миний тэмдэглэл")
+        self.assertEqual(len(journal_sheet._images), 1)
+
+    def test_contact_is_visible_only_to_student_and_own_school_psychologist(self):
+        student_client, student = self.client_as("s01")
+        response = student_client.post("/help", data={
+            "csrf_token": "test-csrf-token",
+            "action": "save_contact",
+            "name": "Trusted adult",
+            "phone": "99112233",
+        })
+        self.assertEqual(response.status_code, 302)
+
+        own_psychologist, psychologist = self.client_as("p1")
+        self.assertEqual(student["school"], psychologist["school"])
+        self.assertIn(b"Trusted adult", own_psychologist.get("/appointments").data)
+
+        other_psychologist, other = self.client_as("p2")
+        self.assertNotEqual(student["school"], other["school"])
+        self.assertNotIn(b"Trusted adult", other_psychologist.get("/appointments").data)
+
+    def test_psychologist_empty_appointments_match_recorded_page(self):
+        client, _ = self.client_as("p1")
+        response = client.get("/appointments")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Одоогоор уулзах хүсэлт ирээгүй байна.".encode("utf-8"), response.data)
+        self.assertNotIn("Итгэлтэй холбоо барих хүмүүс".encode("utf-8"), response.data)
+
+    def test_video_teacher_demo_matches_class_11b_summary(self):
+        client, teacher = self.client_as("Bolormaa")
+        self.assertEqual(teacher["class"], "11В")
+
+        response = client.get("/teacher")
+        self.assertEqual(response.status_code, 200)
+        for expected in ("Bolormaa", "11В анги", "3.9", "3.8", "93%"):
+            self.assertIn(expected.encode("utf-8"), response.data)
+
+    def test_student_feeling_detail_matches_video_and_sends_talk_request(self):
+        client, user = self.client_as("s01")
+        path = "/student?family=Хүчтэй&feeling=Итгэлтэй"
+
+        page = client.get(path)
+        self.assertEqual(page.status_code, 200)
+        for expected in (
+            "← Буцах", "Итгэлтэй", "Ярилцах хүсэлт илгээх",
+            "Таны долоо хоногийн мэдрэмж", "Эрч хүчтэй",
+        ):
+            self.assertIn(expected.encode("utf-8"), page.data)
+        self.assertNotIn("Зоригтой".encode("utf-8"), page.data)
+        self.assertNotIn("СЭТГЭЛ ЗҮЙЧИЙН НИЙТЭЛСЭН ЗӨВЛӨМЖ".encode("utf-8"), page.data)
+
+        response = client.post(path, data={
+            "csrf_token": "test-csrf-token",
+            "feeling": "Итгэлтэй",
+            "wants_talk": "1",
+        })
+        self.assertEqual(response.status_code, 302)
+        today = flask_app.demo_today().date().isoformat()
+        with db.connect() as conn:
+            saved = conn.execute(
+                "SELECT mood, wants_talk, feeling FROM checkins WHERE student_id = ? AND date = ?",
+                (user["student_id"], today),
+            ).fetchone()
+        self.assertEqual(tuple(saved), (5, 1, "Итгэлтэй"))
+        confirmation = client.get(response.headers["Location"])
+        self.assertIn("Сэтгэл зүйчтэй ярилцах хүсэлтийг илгээлээ.".encode("utf-8"), confirmation.data)
+
+    def test_appointment_stays_pending_until_psychologist_confirms(self):
+        appointment_date = self.appointment_date()
+        student_client, student = self.client_as("s01")
+        page = student_client.get("/appointments?view=month")
+        self.assertEqual(page.status_code, 200)
+        for expected in ("Сул цаг сонгох", "Сул цагтай", "Дүүрсэн", "Миний захиалгууд"):
+            self.assertIn(expected.encode("utf-8"), page.data)
+        response = student_client.post(
+            "/appointments?view=week&week=0&date=" + appointment_date,
+            data={
+                "csrf_token": "test-csrf-token",
+                "action": "book",
+                "appointment_date": appointment_date,
+                "slot": "08:50",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        appointment = db.student_appointments(student["student_id"])[0]
+        self.assertEqual(appointment["status"], "pending")
+
+        psychologist_client, psychologist = self.client_as("p1")
+        self.assertEqual(student["school"], psychologist["school"])
+        response = psychologist_client.post("/appointments", data={
+            "csrf_token": "test-csrf-token",
+            "appointment_id": str(appointment["id"]),
+            "action": "confirm",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(db.student_appointments(student["student_id"])[0]["status"], "confirmed")
+
+    @classmethod
+    def tearDownClass(cls):
+        _TEMP.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()

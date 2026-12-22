@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Багш нар · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>{{ session.user.school }}</small><h1>Багш нарын эрх</h1>
+  <p>Багшид эрх нээхэд түр нууц үг үүснэ. Багш анх нэвтрэхдээ өөрийн нууц үгээ заавал тохируулна. Багш зөвхөн өөрийн ангийн нэргүй, нэгдсэн дүнг харна.</p></div>
+</section>
+{% if issued %}
+<div class="rc-card rc-issued" role="status" id="tc-issued">
+  <h2>✓ {{ issued.username }} {{ "багшийн эрх нээгдлээ" if issued.new else "— шинэ түр нууц үг" }}</h2>
+  <p class="tc-cred"><span>Нэвтрэх нэр</span><b>{{ issued.username }}</b><span>Үүрэг</span><b>Багш</b><span>Түр нууц үг</span></p>
+  <div class="rc-code">{{ issued.password }}</div>
+  <p class="hint">Энэ мэдээллийг <b>зөвхөн багшид өөрт нь</b> өгнө үү. Хуудсаа хаавал түр нууц үг дахин харагдахгүй.</p>
+</div>
+{% endif %}
+<div class="tc-grid">
+<section class="rc-card tc-new" id="tc-new">
+  <h2><svg class="ic" aria-hidden="true"><use href="#i-users"></use></svg>Багшид эрх нээх</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+    <label>Нэвтрэх нэр<input name="username" required maxlength="64" pattern="[A-Za-z0-9._@+\-]{2,64}" autocomplete="off" autocapitalize="none" placeholder="жишээ нь: bat.bagsh" value="{{ form.username or '' }}"></label>
+    <p class="hint">2–64 тэмдэгт: латин үсэг, тоо болон . _ @ + -</p>
+    <label>Хариуцах анги<select name="class" required><option value="">Сонгох…</option>{% for c in classes %}<option{{ " selected" if form.get("class") == c }}>{{ c }}</option>{% endfor %}</select></label>
+    <button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span>Эрх нээх</span></button>
+  </form>
+</section>
+<section class="rs-list tc-list">
+  <h2>Багш нар <span class="count-chip">{{ teachers|length }}</span></h2>
+  {% if not teachers %}<p class="empty-note">Одоогоор багш бүртгэлгүй байна.</p>{% endif %}
+  {% for t in teachers %}
+  <article class="rs-item tc-item{{ ' tc-off' if not t.active }}">
+    <div class="rs-who">
+      <strong>{{ t.username }}</strong>
+      <small>{{ t["class"] }} анги</small>
+      <span class="tc-st {{ 'off' if not t.active else ('wait' if t.must_change else 'on') }}">{{ "Эрх хаалттай" if not t.active else ("Анх нэвтрээгүй" if t.must_change else "Идэвхтэй") }}</span>
+    </div>
+    <div class="rs-act">
+      <form method="post" class="tc-class"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ t.user_id }}"><input type="hidden" name="action" value="class">
+        <select name="class" aria-label="{{ t.username }}-ийн анги" onchange="this.form.submit()">{% for c in classes %}<option{{ " selected" if t["class"] == c }}>{{ c }}</option>{% endfor %}</select></form>
+      <form method="post" onsubmit="return confirm('{{ t.username }}-д шинэ түр нууц үг үүсгэх үү? Хуучин нууц үг ажиллахаа болино.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ t.user_id }}"><input type="hidden" name="action" value="password">
+        <button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span>Түр нууц үг</span></button></form>
+      <form method="post"{% if t.active %} onsubmit="return confirm('{{ t.username }}-ийн эрхийг хаах уу?')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ t.user_id }}"><input type="hidden" name="action" value="{{ 'deactivate' if t.active else 'activate' }}">
+        <button type="submit" class="ghost">{{ "Эрх хаах" if t.active else "Эрх нээх" }}</button></form>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Хэрэглэгчид · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>АДМИН</small><h1>Хэрэглэгчид</h1><p>Данс нэмэх, идэвхгүй болгох, нууц үг сэргээх, сургууль хуваарилах</p>
+  <div class="hero-actions"><a class="button-link hero-dl" href="{{ url_for('admin_export') }}"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Бүх тайлан Excel</a><a class="button-link ghost hero-dl" href="{{ url_for('resets') }}"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg>Нууц үг сэргээх хүсэлт{% if reset_count %} ({{ reset_count }}){% endif %}</a></div></div>
+</section>
+<div class="metrics">
+  {% for r in roles %}<div><small>{{ role_names[r] }}</small><strong>{{ counts[r] }}</strong></div>{% endfor %}
+</div>
+<details class="admin-card" {% if not users %}open{% endif %}>
+  <summary>+ Шинэ данс нэмэх</summary>
+  <form method="post" class="admin-form" id="create-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <label>Үүрэг
+      <select name="role" id="create-role">{% for r in roles %}<option value="{{ r }}">{{ role_names[r] }}</option>{% endfor %}</select>
+    </label>
+    <label>Хэрэглэгчийн нэр<input name="username" required maxlength="64" autocapitalize="none" autocomplete="off"></label>
+    <label>Нууц үг<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Дор хаяж 8 тэмдэгт"></label>
+    <label data-for="student psychologist teacher">Сургууль
+      <input name="school" list="school-list" placeholder="Сургуулийн №1">
+    </label>
+    <label data-for="student teacher">Анги<input name="class" list="class-list" placeholder="7А"></label>
+    <label data-for="student">Бүлэг<input name="group" placeholder="A"></label>
+    <label data-for="student">Сурагчийн нэр<input name="student_name" placeholder="Овог Нэр"></label>
+    <button type="submit">Данс үүсгэх</button>
+  </form>
+</details>
+<datalist id="school-list">{% for s in schools %}<option value="{{ s }}">{% endfor %}</datalist>
+<datalist id="class-list">{% for c in classes %}<option value="{{ c }}">{% endfor %}</datalist>
+<nav class="role-filter" aria-label="Үүргээр шүүх">
+  <a href="{{ url_for('admin') }}" {% if not role_filter %}aria-current="page"{% endif %}>Бүгд</a>
+  {% for r in roles %}<a href="{{ url_for('admin', role=r) }}" {% if role_filter == r %}aria-current="page"{% endif %}>{{ role_names[r] }}</a>{% endfor %}
+</nav>
+<div class="table-wrap">
+<table class="admin-table">
+  <thead><tr><th>Нэр</th><th>Үүрэг</th><th>Сургууль / анги</th><th>Төлөв</th><th>Үйлдэл</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr class="{{ '' if u.active else 'inactive' }}">
+    <td><strong>{{ u.username }}</strong>{% if u.student_name %}<br><small>{{ u.student_name }}</small>{% endif %}</td>
+    <td>{{ role_names[u.role] }}</td>
+    <td>{{ u.school or "—" }}{% if u.role == "teacher" %} · {{ u["class"] }}{% elif u.role == "student" %} · {{ u.student_class }} {{ u.student_group }}{% endif %}</td>
+    <td>{% if u.active %}<span class="status-on">Идэвхтэй</span>{% else %}<span class="status-off">Идэвхгүй</span>{% endif %}</td>
+    <td class="admin-actions">
+      {% if u.user_id != me %}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ u.user_id }}">
+        <button name="action" value="{{ 'deactivate' if u.active else 'activate' }}" class="{{ 'secondary' if u.active else '' }}" type="submit">{{ "Идэвхгүй болгох" if u.active else "Идэвхжүүлэх" }}</button></form>
+      {% endif %}
+      <details><summary>Нууц үг</summary>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ u.user_id }}"><input type="hidden" name="action" value="password">
+          <input name="password" type="password" minlength="8" required placeholder="Шинэ нууц үг" autocomplete="new-password"><button type="submit">Хадгалах</button></form>
+      </details>
+      {% if u.role in ["psychologist", "teacher"] %}
+      <details><summary>Хуваарилах</summary>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ u.user_id }}"><input type="hidden" name="action" value="assign">
+          <input name="school" list="school-list" value="{{ u.school or '' }}" required>
+          {% if u.role == "teacher" %}<input name="class" list="class-list" value="{{ u['class'] or '' }}" required>{% endif %}
+          <button type="submit">Хадгалах</button></form>
+      </details>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<script>
+  (function () {
+    var role = document.getElementById("create-role");
+    function sync() {
+      document.querySelectorAll("#create-form [data-for]").forEach(function (el) {
+        var on = el.dataset.for.split(" ").indexOf(role.value) >= 0;
+        el.hidden = !on;
+        el.querySelector("input").required = on;
+      });
+    }
+    role.addEventListener("change", sync); sync();
+  })();
+</script>
+{% endblock %}
+{% block tour %}[
+  {sel: ".metrics", icon: "users", text: "Үүрэг тус бүрийн дансны тоо."},
+  {sel: ".admin-card", icon: "user", text: "Шинэ данс нэмэх хэсэг. Үүрэг, сургууль, ангийг сонгоно."},
+  {sel: '.mm-nav a[data-icon="list"]', icon: "list", text: "Аудитын логоос хэн, хэзээ юу хийснийг харна."},
+  {sel: ".mm-nav .nav-account|.mm-nav .nav-more", icon: "user", text: "Өөрийн нэр, нууц үгээ «Бүртгэл» хэсгээс солино."}
+]{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "_public.html" %}
+{% block title %}Нэвтрэх · MoodMate{% endblock %}
+{% block body_class %} class="mm-login"{% endblock %}
+{% block content %}
+<section class="login-hero">
+  <div class="login-campaign">
+    <span class="login-kicker">MOODMATE · Чиний орон зай</span>
+    <h1 class="login-campaign-title" aria-label="YOUR MOOD, YOUR SPACE">
+      <span>YOUR MOOD,</span>
+      <span>YOUR SPACE</span>
+    </h1>
+    <p class="login-campaign-slogan" id="login-campaign-slogan">No feeling is too small.</p>
+    <div class="login-campaign-mascot" aria-hidden="true">
+      <img src="{{ url_for('static', filename='login-mascot.png') }}" alt="" class="login-mascot-art">
+      <span class="login-heart">♥</span>
+      <span class="login-sparkle login-sparkle-one">✦</span>
+      <span class="login-sparkle login-sparkle-two">✧</span>
+    </div>
+  </div>
+  <div class="login-card">
+    <h2>Нэвтрэх</h2>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="role-picker">
+        <legend>Хэнээр нэвтрэх вэ?</legend>
+        <label><input type="radio" name="role" value="student" {% if role not in ["psychologist", "teacher", "admin"] %}checked{% endif %}><span>Сурагч</span></label>
+        <label><input type="radio" name="role" value="psychologist" {% if role == "psychologist" %}checked{% endif %}><span>Сэтгэл зүйч</span></label>
+        <label><input type="radio" name="role" value="teacher" {% if role == "teacher" %}checked{% endif %}><span>Багш</span></label>
+        {# Админы сонголт зөвхөн /?role=admin хаягаар орход харагдана #}
+        {% if role == "admin" %}<label><input type="radio" name="role" value="admin" checked><span>Админ</span></label>{% endif %}
+      </fieldset>
+      <label>Хэрэглэгчийн нэр
+        <input name="username" autocomplete="username" autocapitalize="none" maxlength="254" required>
+      </label>
+      <label>Нууц үг
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit">Нэвтрэх</button>
+    </form>
+    <div class="login-links"><a class="forgot-link" href="{{ url_for('forgot') }}">Нууц үгээ мартсан уу?</a><a class="register-link" href="{{ url_for('register') }}">Шинэ бүртгэл үүсгэх</a></div>
+    <p class="privacy-reminder">MoodMate нь сэтгэл зүйн боловсрол олгож, эрсдэлийн дохиог эрт илрүүлэхэд туслах зорилготой. Таны мэдээллийг нууцлана.</p>
+    <p><a href="{{ url_for('privacy') }}">Нууцлал, өгөгдөл хэнд харагдах вэ?</a></p>
+  </div>
+</section>
+<script>
+(() => {
+  const slogan = document.getElementById("login-campaign-slogan");
+  if (!slogan || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const slogans = [
+    "Every feeling has a place.",
+    "All feelings are welcome here.",
+    "Feel it. Own it. Express it.",
+    "No feeling is too small.",
+    "Be, feel, grow.",
+    "It's okay to feel everything.",
+    "Room for every emotion."
+  ];
+  mmLockSlogan(slogan, slogans);
+  window.addEventListener("resize", function () { mmLockSlogan(slogan, slogans); });
+  let index = 3;
+  window.setInterval(() => {
+    slogan.classList.add("is-exiting");
+    window.setTimeout(() => {
+      index = (index + 1) % slogans.length;
+      slogan.textContent = slogans[index];
+      slogan.classList.remove("is-exiting");
+      slogan.classList.add("is-entering");
+      window.setTimeout(() => slogan.classList.remove("is-entering"), 650);
+    }, 380);
+  }, 3200);
+})();
+</script>
+{% endblock %}

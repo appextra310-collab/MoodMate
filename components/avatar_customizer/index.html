@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 8px;
+      color: #2B2D42;
+      background: transparent;
+      font: 600 14px system-ui, "Segoe UI", sans-serif;
+    }
+    .root { display: grid; gap: 12px; justify-items: center; }
+    .stage {
+      position: relative;
+      width: min(74vw, 300px);
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 2px dashed #D3D7E5;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #FFF8EE, #F2F5FF);
+      touch-action: none;
+    }
+    .stage > img { display: block; width: 100%; height: 100%; }
+    .placed-layer { position: absolute; inset: 0; pointer-events: none; }
+    .placed {
+      position: absolute;
+      width: 60%;
+      height: 60%;
+      object-fit: contain;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .tray {
+      display: grid;
+      width: 100%;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid #E1E4EE;
+      border-radius: 18px;
+      background: #ffffffb8;
+    }
+    .tray-item {
+      display: flex;
+      min-height: 54px;
+      align-items: center;
+      gap: 8px;
+      padding: 7px;
+      border: 1px solid #E1E4EE;
+      border-radius: 13px;
+      background: #fff;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .tray-item .icon { width: 36px; height: 36px; flex: 0 0 36px; object-fit: contain; }
+    .tray-item .label { font-size: 12px; line-height: 1.2; }
+    .tray-item.locked { color: #656B7D; background: #F5F6FA; cursor: not-allowed; }
+    .hint { margin: 0; text-align: center; font-size: 12px; opacity: .76; }
+    .ghost {
+      position: fixed;
+      z-index: 20;
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 4px 14px #2B2D4266;
+      object-fit: contain;
+      padding: 3px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+    body.dark { color: #F5F6FA; }
+    body.dark .stage { border-color: #596176; background: linear-gradient(145deg, #34394A, #272B39); }
+    body.dark .tray { border-color: #41475B; background: #272B39; }
+    body.dark .tray-item { border-color: #596176; color: #F5F6FA; background: #34394A; }
+    body.dark .tray-item.locked { color: #CAD0DF; background: #2C3040; }
+  </style>
+</head>
+<body>
+  <main class="root">
+    <div id="stage" class="stage" aria-label="Мүүди дээр хэрэгсэл тавих талбар">
+      <img id="base-image" alt="Мүүди">
+      <div id="placed-layer" class="placed-layer"></div>
+    </div>
+    <div id="tray" class="tray" aria-label="Нээгдсэн болон түгжээтэй хэрэгслүүд"></div>
+    <p class="hint">Хэрэгслийг Мүүди дээр чирэхэд зориулалтын байрлалд таарна. Ижил байрлалын сонголт өмнөхийг солино. Авч хаяхдаа жагсаалт руу буцаана.</p>
+  </main>
+  <script>
+    const stage = document.getElementById("stage");
+    const tray = document.getElementById("tray");
+    const layer = document.getElementById("placed-layer");
+    const baseImage = document.getElementById("base-image");
+    let catalog = [];
+    let layout = [];
+    let drag = null;
+    let ghost = null;
+
+    function send(type, data) {
+      window.parent.postMessage(
+        Object.assign({ isStreamlitMessage: true, type: type }, data || {}),
+        "*"
+      );
+    }
+
+    function render(args) {
+      catalog = args.catalog || [];
+      layout = (args.layout || []).map((item) => ({ id: item.id }));
+      baseImage.src = args.base_image || "";
+      document.body.classList.toggle("dark", Boolean(args.night_mode));
+      renderTray();
+      renderPlaced();
+      requestAnimationFrame(() => send("streamlit:setFrameHeight", {
+        height: document.documentElement.scrollHeight
+      }));
+    }
+
+    function renderTray() {
+      tray.replaceChildren();
+      catalog.forEach((item) => {
+        const tile = document.createElement("div");
+        tile.className = "tray-item" + (item.unlocked ? "" : " locked");
+        tile.dataset.id = item.id;
+        tile.dataset.unlocked = String(item.unlocked);
+
+        const icon = document.createElement("img");
+        icon.className = "icon";
+        icon.src = item.preview_image;
+        icon.alt = "";
+        icon.draggable = false;
+        const label = document.createElement("span");
+        label.className = "label";
+        label.textContent = item.unlocked ? item.name : `${item.name} · Түгжээтэй`;
+        tile.append(icon, label);
+        tray.appendChild(tile);
+      });
+    }
+
+    function renderPlaced() {
+      layer.replaceChildren();
+      layout.forEach((placed) => {
+        const item = catalog.find((entry) => entry.id === placed.id);
+        if (!item || !item.unlocked) return;
+        const node = document.createElement("img");
+        node.className = "placed";
+        node.dataset.id = item.id;
+        node.src = item.preview_image;
+        node.alt = item.name;
+        node.title = item.name;
+        node.style.zIndex = String(item.layer || 1);
+        node.style.left = `${item.anchor_x / 2}%`;
+        node.style.top = `${item.anchor_y / 2}%`;
+        layer.appendChild(node);
+      });
+    }
+
+    function startDrag(event) {
+      const source = event.target.closest("[data-id]");
+      if (!source) return;
+      const item = catalog.find((entry) => entry.id === source.dataset.id);
+      if (!item || !item.unlocked) return;
+      event.preventDefault();
+
+      drag = {
+        id: item.id,
+        fromStage: source.classList.contains("placed")
+      };
+      ghost = document.createElement("img");
+      ghost.className = "ghost";
+      ghost.src = item.preview_image;
+      ghost.alt = "";
+      document.body.appendChild(ghost);
+      moveGhost(event.clientX, event.clientY);
+    }
+
+    function moveGhost(x, y) {
+      if (ghost) {
+        ghost.style.left = `${x}px`;
+        ghost.style.top = `${y}px`;
+      }
+    }
+
+    function finishDrag(event) {
+      if (!drag) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const droppedOnStage = target && stage.contains(target);
+      const droppedOnTray = target && tray.contains(target);
+      let changed = false;
+
+      if (droppedOnStage) {
+        if (!layout.some((item) => item.id === drag.id)) {
+          const draggedItem = catalog.find((item) => item.id === drag.id);
+          if (draggedItem && draggedItem.slot) {
+            layout = layout.filter((placed) => {
+              const placedItem = catalog.find((item) => item.id === placed.id);
+              return !placedItem || placedItem.slot !== draggedItem.slot;
+            });
+          }
+          layout.push({ id: drag.id });
+          changed = true;
+        }
+      } else if (droppedOnTray && drag.fromStage) {
+        layout = layout.filter((item) => item.id !== drag.id);
+        changed = true;
+      }
+
+      if (ghost) ghost.remove();
+      ghost = null;
+      drag = null;
+      renderPlaced();
+      if (changed) send("streamlit:setComponentValue", {
+        value: layout,
+        dataType: "json"
+      });
+    }
+
+    document.addEventListener("pointerdown", startDrag);
+    document.addEventListener("pointermove", (event) => moveGhost(event.clientX, event.clientY));
+    document.addEventListener("pointerup", finishDrag);
+    document.addEventListener("pointercancel", (event) => {
+      if (ghost) ghost.remove();
+      ghost = null;
+      drag = null;
+    });
+    window.addEventListener("message", (event) => {
+      if (event.source === window.parent && event.data && event.data.type === "streamlit:render") {
+        render(event.data.args || {});
+      }
+    });
+
+    send("streamlit:componentReady", { apiVersion: 1 });
+    send("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight });
+  </script>
+</body>
+</html>

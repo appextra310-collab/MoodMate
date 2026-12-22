@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Амьсгалын дасгал · MoodMate{% endblock %}
+{% block content %}
+<section class="confirmation">
+  <div class="breathing-layout">
+    <div class="breathing-mascot" id="mudi">{{ mascot|safe }}</div>
+    <div class="breathing-copy">
+      <span class="breathing-kicker">4 · 4 · 4 АМЬСГАЛЫН ХЭМНЭЛ</span>
+      <h2 id="phase">Дасгалаа эхлүүлэхэд бэлэн үү?</h2>
+      <div class="breathing-countdown" id="count" aria-live="polite">4</div>
+      <p id="note">Тухтай сууж эсвэл зогсоод, амьсгалаа аяархан ажиглаарай.</p>
+      <button id="start" type="button">Дасгал эхлүүлэх</button>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  const start = document.getElementById("start"), phase = document.getElementById("phase"),
+        count = document.getElementById("count"), note = document.getElementById("note"), mudi = document.getElementById("mudi");
+  const PHASES = [
+    "Хамраараа зөөлөн амьсгалаа аваарай",
+    "Амьсгалаа түгжээрэй",
+    "Амаараа амьсгалаа зөөлөн үлээж гаргаарай"
+  ];
+  start.addEventListener("click", async () => {
+    start.disabled = true;
+    for (let round = 1; round <= 4; round++) {
+      for (const text of PHASES) {
+        phase.textContent = text;
+        note.textContent = `Давталт ${round}/4`;
+        mudi.style.transform = text === PHASES[2] ? "scale(1)" : "scale(1.12)";
+        for (let c = 4; c >= 1; c--) { count.textContent = c; await new Promise((r) => setTimeout(r, 1000)); }
+      }
+    }
+    phase.textContent = "Дасгал дууслаа";
+    count.textContent = "✓";
+    note.textContent = "Сайн байна. Хэрэгтэй үедээ дахин давтаарай.";
+    mudi.style.transform = "scale(1)";
+    start.disabled = false;
+    start.textContent = "Дахин эхлүүлэх";
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Аудитын лог · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>АДМИН</small><h1>Аудитын лог</h1><p>Нэвтрэлт, данс өөрчлөлт, Excel татсан болон устгасан үйлдлүүд (сүүлийн 300)</p></div>
+</section>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Хугацаа</th><th>Хэн</th><th>Үйлдэл</th><th>Дэлгэрэнгүй</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+  <tr class="audit-{{ e.action }}"><td>{{ e.at.replace("T", " ") }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td><td>{{ e.detail }}</td><td>{{ e.ip }}</td></tr>
+  {% else %}
+  <tr><td colspan="5">Бичлэг алга.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

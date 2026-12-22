@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Өнөөдрийн мэдрэмж · MoodMate{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-mascot">{{ preview_mascot|safe }}</div>
+  <div><small>ӨНӨӨДРИЙН МЭДРЭМЖ</small><h1>Сайн уу, {{ name }}!</h1></div>
+  <div class="metric"><small>Бүртгэсэн өдөр</small><strong>{{ checkin_days }}</strong></div>
+</section>
+
+{% macro detail_cards(f) -%}
+  <div class="feeling-detail-grid">
+    <article><h3>Энэ мэдрэмж юу вэ?</h3><p>{{ f.explain }}</p></article>
+    {% if f.cause %}<article><h3>Юунаас болж болох вэ?</h3><p>{{ f.cause }}</p></article>{% endif %}
+    {% if f.body %}<article><h3>Бие махбодод ямар шинж илэрч болох вэ?</h3><p>{{ f.body }}</p></article>{% endif %}
+    <article><h3>Одоо юу хийж болох вэ?</h3><p>{{ f.advice }}</p></article>
+  </div>
+{%- endmacro %}
+
+{% if confirmation %}
+<section class="confirmation feeling-detail" id="selected">
+  <small>МЭДРЭМЖ БҮРТГЭГДЛЭЭ</small>
+  <h2>{{ confirmation.name }}</h2>
+  {{ detail_cards(confirmation) }}
+  {% if talk_requested %}
+  <p>Сэтгэл зүйчтэй ярилцах хүсэлтийг илгээлээ.</p>
+  {% else %}
+  <form method="post" class="talk-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="feeling" value="{{ confirmation.name }}">
+    <label><input type="checkbox" name="wants_talk" value="1"> Сэтгэл зүйчтэй ярилцмаар байна</label>
+    <button type="submit">Батлах</button>
+  </form>
+  {% endif %}
+  <div class="confirm-actions">
+    <a class="button" href="{{ url_for('student') }}">Ок</a>
+    <a class="button secondary" href="{{ url_for('breathing') }}">Зөвлөгөөг туршаад үзье</a>
+    <a class="button secondary" href="{{ url_for('student_chat') }}">Чатаар бичих</a>
+  </div>
+</section>
+{% elif selected_family %}
+{% if selected_feeling and selected_feeling in feelings %}
+<section class="confirmation feeling-detail" id="selected">
+  <a class="back" href="{{ url_for('student', family=selected_family) }}">← Буцах</a>
+  <h2>{{ selected_feeling }}</h2>
+  {{ detail_cards(feelings[selected_feeling]) }}
+  <form method="post" class="talk-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="feeling" value="{{ selected_feeling }}">
+    <input type="hidden" name="wants_talk" value="1">
+    <button class="talk-request" type="submit">Ярилцах хүсэлт илгээх</button>
+  </form>
+</section>
+{% else %}
+<a class="back" href="{{ url_for('student') }}">← Бүлэгт буцах</a>
+<h2>{{ selected_family }}</h2>
+<div class="family-grid">
+  {% for feeling in feeling_cards %}
+  <a class="feeling-card" href="{{ url_for('student', family=selected_family, feeling=feeling.name) }}#selected">
+    <div>{{ feeling.mascot|safe }}</div>
+    <strong>{{ feeling.name }}</strong>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% else %}
+<h2>Мэдрэмжийн бүлгээ сонгоорой</h2>
+<div class="family-grid">
+  {% for family in family_cards %}
+  <a class="family-card" href="{{ url_for('student', family=family.name) }}" style="background:{{ family.color }}22">
+    {{ family.mascot|safe }}
+    <strong>{{ family.name }}</strong>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not selected_family or confirmation or selected_feeling in feelings %}
+<section class="week-mood">
+  <small>СҮҮЛИЙН 7 ХОНОГ</small>
+  <h2>Таны долоо хоногийн мэдрэмж</h2>
+  {% if week %}
+  <div class="week-mood-grid">
+    {% for d in week %}
+    <article><span>{{ d.weekday }}</span><strong>{{ d.day }}</strong><div>{{ d.mascot|safe }}</div><small>{{ d.label }}</small><em>{{ d.mood }}/5</em></article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-note">Энэ долоо хоногт бүртгэл алга байна. Дээрээс мэдрэмжээ сонгоорой.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if published and not selected_family and not confirmation %}
+<section class="tips-card" id="tips">
+  <small class="step-kicker">СЭТГЭЛ ЗҮЙЧИЙН НИЙТЭЛСЭН ЗӨВЛӨМЖ</small>
+  <h2>Өнөөдрийн зөвлөмж</h2>
+  <div class="tips-list">
+  {% for it in published %}
+    <article class="tip"><span class="ct-kind">{{ it.kind }}</span><h3>{{ it.title }}</h3><p>{{ it.body }}</p></article>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<a class="dress-card" href="{{ url_for('avatar') }}" id="dress-card">
+  {{ dress_mascot|safe }}
+  <div><h2>Мүүдиг хувцаслах</h2>
+    <p>{% if next_unlock %}Дараагийн хэрэгсэл нээгдэхэд {{ next_unlock.remaining }} өдөр үлдлээ.{% else %}{{ accessory_catalog|selectattr("unlocked")|list|length }} хэрэгсэл бэлэн. Малгай, шил, цүнхээ сонгоорой.{% endif %}</p></div>
+  <span class="dress-go"><svg class="ic" aria-hidden="true"><use href="#i-shirt"></use></svg>Хувцаслах</span>
+</a>
+{% endblock %}
+{% block tour %}[
+  {sel: "", icon: "help", text: "Сайн уу! MoodMate-д тавтай морил. Хэдхэн алхмаар юу хаана байгааг үзүүлье."},
+  {sel: ".hero", icon: "home", text: "Энд Мүүди чинь болон мэдрэмжээ хэдэн өдөр бүртгэснийг харна."},
+  {sel: ".family-grid|.feeling-detail", icon: "check", text: "Өдөр бүр мэдрэмжийнхээ бүлгийг сонгоод, дараа нь яг мэдрэмжээ дарж бүртгэнэ."},
+  {sel: ".week-mood", icon: "calendar", text: "Сүүлийн 7 хоногийн мэдрэмж чинь энд харагдана."},
+  {sel: "#dress-card", icon: "shirt", text: "Мүүдиг малгай, шил, цүнхээр хувцаслаарай. Олон өдөр бүртгэх тусам шинэ хэрэгсэл нээгдэнэ."},
+  {sel: '.mm-nav a[data-icon="chat"]', icon: "chat", text: "Сургуулийн сэтгэл зүйчтэйгээ эндээс нууцаар бичилцэнэ."},
+  {sel: '.mm-nav a[data-icon="breath"]', icon: "breath", text: "Тайвшрах хэрэгтэй үед амьсгалын дасгал хийгээрэй."},
+  {sel: '.mm-nav a[data-icon="sleep"]', icon: "sleep", text: "Нойрондоо анхаарах зөвлөгөө энд бий."},
+  {sel: ".mm-nav .nav-account|.mm-nav .nav-more", icon: "user", text: "Нэвтрэх нэр, нууц үгээ «Бүртгэл» хэсгээс солино."},
+  {sel: "#tour-btn|.mm-nav .nav-more", icon: "question", text: "Энэ зааврыг хүссэн үедээ дахин үзэж болно. Амжилт!"}
+]{% endblock %}

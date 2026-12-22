@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #2B2D42;
+      font-family: Nunito, "Noto Sans", "Segoe UI", system-ui, sans-serif;
+    }
+    .guide {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(190px, 250px);
+      align-items: center;
+      gap: 20px;
+      min-height: 490px;
+      padding: 22px;
+      border: 1px solid #E5E1F7;
+      border-radius: 24px;
+      background: linear-gradient(130deg, #FBFAFF, #F0FBF8 60%, #FFF5F8);
+      text-align: center;
+    }
+    .mudi-wrap { display: grid; justify-items: center; gap: 9px; }
+    .mudi-stage { display: grid; place-items: center; min-height: 240px; }
+    .mudi-character { display: grid; place-items: center; width: 230px; height: 230px; }
+    .breathing-mudi {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+      transform: scale(.9);
+      transform-origin: center 70%;
+      transition: transform 4s ease-in-out;
+      filter: drop-shadow(0 13px 15px rgba(89, 160, 119, .2));
+    }
+    .breathing-mudi[data-phase="inhale"],
+    .breathing-mudi[data-phase="hold"] { transform: scale(1.08) translateY(-4px); }
+    .breathing-mudi[data-phase="exhale"] { transform: scale(.9) translateY(3px); }
+    .breathing-mudi[data-phase="ready"] { transition-duration: .35s; }
+    .phase { font-size: 1.08rem; font-weight: 900; }
+    .seconds { margin-top: 3px; color: #6C5CE7; font-size: 2rem; font-weight: 900; }
+    .rounds { color: #66627F; font-size: .88rem; font-weight: 800; }
+    .actions { display: flex; justify-content: center; gap: 10px; }
+    button {
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(100deg, #7568F5, #43CBB0);
+      color: #fff;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    button.secondary { border: 1px solid #D8D2F2; background: #fff; color: #514A75; }
+    button:disabled { opacity: .48; cursor: default; }
+    .side { padding: 18px; border-radius: 20px; background: rgba(255,255,255,.7); text-align: left; }
+    .side strong { display: block; margin-bottom: 7px; }
+    .side p { margin: 0; color: #66627F; font-size: .9rem; line-height: 1.5; }
+    .progress { height: 8px; margin: 14px 0 8px; overflow: hidden; border-radius: 99px; background: #E8E5F4; }
+    .progress > div { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8B7CF6, #55C9A8); transition: width .3s ease; }
+    .day .guide { border-color: #E5E1F7; background: linear-gradient(130deg, #FBFAFF, #F0FBF8 60%, #FFF5F8); }
+    .night { color: #F5F6FA; }
+    .night .guide { border-color: #41475B; background: linear-gradient(130deg, #232638, #243A3B 60%, #382A38); }
+    .night .seconds { color: #C2B7FF; }
+    .night .rounds, .night .side p { color: #D2D5E0; }
+    .night .side { background: rgba(39,43,57,.9); }
+    .night button.secondary { border-color: #596176; background: #34394A; color: #F5F6FA; }
+    .night .progress { background: #41475B; }
+    @media (max-width: 560px) {
+      .guide { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+      .mudi-stage { min-height: 205px; }
+      .mudi-character { width: 195px; height: 195px; }
+      .breathing-mudi { width: 190px; height: 190px; }
+      .side { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body class="theme-placeholder">
+  <main class="guide">
+    <section class="mudi-wrap" aria-label="Мүүдитай хамт 4-4-4 амьсгалын дасгал">
+      <div class="mudi-stage">
+        <div class="mudi-character" role="img" aria-label="Амьсгалын хэмнэл дагаж буй Мүүди">
+          <!-- MUDI_IMAGE -->
+        </div>
+      </div>
+      <div id="phase" class="phase" aria-live="polite">Эхлэхэд бэлэн үү?</div>
+      <div id="seconds" class="seconds">4</div>
+      <div id="rounds" class="rounds">4 давталт · 4–4–4 хэмнэл</div>
+      <div class="actions">
+        <button id="start" type="button">Эхлэх</button>
+        <button id="stop" class="secondary" type="button" disabled>Зогсоох</button>
+      </div>
+    </section>
+    <aside class="side">
+      <strong>Мүүдитай хамт</strong>
+      <p id="instruction">Бэлэн болсон үед эхлээрэй. Хүчлэх шаардлагагүй.</p>
+      <div class="progress" role="progressbar" aria-label="Дасгалын явц" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+        <div id="progress"></div>
+      </div>
+      <small id="status">Дасгал эхлээгүй байна</small>
+    </aside>
+  </main>
+  <script>
+    const phases = [
+      { name: "Хамраараа зөөлөн амьсгалаа аваарай", seconds: 4, mode: "inhale" },
+      { name: "Амьсгалаа түгжээрэй", seconds: 4, mode: "hold" },
+      { name: "Амаараа амьсгалаа зөөлөн үлээж гаргаарай", seconds: 4, mode: "exhale" }
+    ];
+    const totalRounds = 4;
+    const mudi = document.querySelector(".breathing-mudi");
+    const phaseText = document.getElementById("phase");
+    const secondsText = document.getElementById("seconds");
+    const roundsText = document.getElementById("rounds");
+    const instruction = document.getElementById("instruction");
+    const status = document.getElementById("status");
+    const progress = document.getElementById("progress");
+    const progressBar = document.querySelector('[role="progressbar"]');
+    const startButton = document.getElementById("start");
+    const stopButton = document.getElementById("stop");
+    let timer = null;
+    let phaseIndex = 0;
+    let round = 0;
+    let remaining = phases[0].seconds;
+
+    function showReady(message) {
+      mudi.dataset.phase = "ready";
+      phaseText.textContent = message;
+      secondsText.textContent = "4";
+      roundsText.textContent = "4 давталт · 4–4–4 хэмнэл";
+      instruction.textContent = "Бэлэн болсон үед эхлээрэй. Хүчлэх шаардлагагүй.";
+      status.textContent = "Дасгал эхлээгүй байна";
+      progress.style.width = "0%";
+      progressBar.setAttribute("aria-valuenow", "0");
+      startButton.disabled = false;
+      startButton.textContent = "Эхлэх";
+      stopButton.disabled = true;
+    }
+
+    function showPhase() {
+      const current = phases[phaseIndex];
+      mudi.dataset.phase = current.mode;
+      phaseText.textContent = current.name;
+      secondsText.textContent = String(remaining);
+      roundsText.textContent = `Давталт ${round} / ${totalRounds}`;
+      instruction.textContent = "Амьсгалаа хүчлэхгүйгээр өөрт эвтэйхэн хэмнэлээр дагаарай.";
+      status.textContent = "Дуусгахад хүссэн үедээ зогсоож болно";
+      progress.style.width = `${((round - 1) / totalRounds) * 100}%`;
+      progressBar.setAttribute("aria-valuenow", String(round - 1));
+    }
+
+    function finish() {
+      clearInterval(timer);
+      timer = null;
+      mudi.dataset.phase = "ready";
+      phaseText.textContent = "Бэлэн боллоо!";
+      secondsText.textContent = "0";
+      roundsText.textContent = "Өөртөө баярлалаа";
+      instruction.textContent = "Одоо хэвийн амьсгалаа аваад, өөрийгөө яаж мэдэрч байгаагаа анзаараарай.";
+      status.textContent = "Дасгал дууслаа";
+      progress.style.width = "100%";
+      progressBar.setAttribute("aria-valuenow", String(totalRounds));
+      startButton.disabled = false;
+      startButton.textContent = "Дахин хийх";
+      stopButton.disabled = true;
+    }
+
+    function tick() {
+      remaining -= 1;
+      if (remaining > 0) {
+        showPhase();
+        return;
+      }
+
+      phaseIndex += 1;
+      if (phaseIndex >= phases.length) {
+        phaseIndex = 0;
+        round += 1;
+        if (round > totalRounds) {
+          finish();
+          return;
+        }
+      }
+      remaining = phases[phaseIndex].seconds;
+      showPhase();
+    }
+
+    startButton.addEventListener("click", () => {
+      if (timer) return;
+      phaseIndex = 0;
+      round = 1;
+      remaining = phases[0].seconds;
+      startButton.disabled = true;
+      stopButton.disabled = false;
+      showPhase();
+      timer = setInterval(tick, 1000);
+    });
+
+    stopButton.addEventListener("click", () => {
+      clearInterval(timer);
+      timer = null;
+      showReady("Зогслоо");
+      instruction.textContent = "Зогсоосон нь зүгээр. Хэвийн амьсгалаа аваарай.";
+      status.textContent = "Дасгал зогссон";
+    });
+  </script>
+</body>
+</html>

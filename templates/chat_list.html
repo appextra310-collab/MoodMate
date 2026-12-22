@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Сурагчдын чат · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>ЧАТ</small><h1>Сурагчдын мессеж</h1><p>{{ school }} · яаралтай болон уншаагүй мессеж дээрээ</p></div>
+</section>
+
+{% if threads %}
+<ul class="thread-list">
+  {% for t in threads %}
+  <li>
+    <a class="thread{% if t.urgent %} urgent{% elif t.unread %} unread{% endif %}"
+       href="{{ url_for('psychologist_chat', student_id=t.student_id) }}">
+      <span class="chat-avatar chat-avatar-student" aria-hidden="true">{{ t.name[:1] }}</span>
+      <span class="thread-main">
+        <strong>{{ t.name }} <small>{{ t.klass }} · {{ t.group }} бүлэг</small></strong>
+        <span class="thread-preview">
+          {% if t.last_role == "psychologist" %}Та: {% elif t.last_role == "system" %}ⓘ {% endif %}{{ t.last_body|truncate(90) }}
+        </span>
+      </span>
+      <span class="thread-side">
+        <small>{{ t.last_at[5:16]|replace("T", " ") }}</small>
+        {% if t.urgent %}<span class="badge badge-urgent">Яаралтай</span>
+        {% elif t.unread %}<span class="badge">{{ t.unread }}</span>{% endif %}
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="caption">Одоогоор сурагчдаас мессеж ирээгүй байна.</p>
+{% endif %}
+
+{% if others %}
+<details class="thread-others">
+  <summary>Шинэ чат эхлүүлэх ({{ others|length }} сурагч)</summary>
+  <ul>
+    {% for s in others %}
+    <li><a href="{{ url_for('psychologist_chat', student_id=s.student_id) }}">{{ s.name }} <small>{{ s.klass }} · {{ s.group }}</small></a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+<p class="caption">⚠ "Яаралтай" тэмдэг нь түлхүүр үгэнд суурилсан дохио бөгөөд оношилгоо биш. Мессежийг өөрөө уншиж дүгнээрэй.</p>
+{% endblock %}

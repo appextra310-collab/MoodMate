@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Ангийн тойм · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>АНГИЙН ТОЙМ</small><h1>{{ user.class }} анги</h1><p>{{ user.school }} · нэрээ нууцалсан нэгдсэн дүн</p>{% if not empty %}<a class="button-link hero-dl" href="{{ url_for('teacher_export') }}"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Excel татах</a>{% endif %}</div>
+  {% if mascot %}<div class="admin-mascot">{{ mascot|safe }}</div>{% endif %}
+</section>
+<p class="privacy-note">Багш зөвхөн ангийн нэгдсэн дүнг харна. Сурагч бүрийн мэдрэмж, чат, анхааруулгын дэлгэрэнгүйг зөвхөн сургуулийн сэтгэл зүйч харна.</p>
+{% if empty %}
+<p class="empty-note">Энэ ангид бүртгэл алга байна.</p>
+{% else %}
+{% set trend = (recent_mean - before_mean) if (recent_mean is not none and before_mean is not none) else none %}
+<div class="kpis metrics">
+  <div class="kpi"><span class="kpi-ic"><svg class="ic"><use href="#i-users"/></svg></span><strong>{{ n_students }}</strong><small>Сурагчийн тоо</small><em>Энэ ангид</em></div>
+  <div class="kpi kpi-blue"><span class="kpi-ic"><svg class="ic"><use href="#i-smile"/></svg></span><strong>{% if recent_mean is not none %}{{ "%.1f"|format(recent_mean) }}{% else %}—{% endif %}</strong><small>Сүүлийн 7 хоног</small><em>{% if trend is none %}Өмнөх 7 хоногтой харьцуулахад{% elif trend|abs < 0.05 %}Өмнөх 7 хоногтой ижил{% else %}Өмнөх 7 хоногоос {{ "▲" if trend > 0 else "▼" }} {{ "%.1f"|format(trend|abs) }}{% endif %}</em>{% if recent_mean is not none %}<div class="kpi-bar"><i style="width:{{ (recent_mean / 5 * 100)|round }}%"></i></div>{% endif %}</div>
+  <div class="kpi"><span class="kpi-ic"><svg class="ic"><use href="#i-calendar"/></svg></span><strong>{% if before_mean is not none %}{{ "%.1f"|format(before_mean) }}{% else %}—{% endif %}</strong><small>Өмнөх 7 хоног</small><em>Дундаж үнэлгээ</em></div>
+  <div class="kpi kpi-green"><span class="kpi-ic"><svg class="ic"><use href="#i-check"/></svg></span><strong>{{ "%.0f"|format(completion * 100) }}%</strong><small>Өдөр бүрийн бүртгэл</small><em>Сүүлийн 7 хоногийн дундаж</em><div class="kpi-bar"><i style="width:{{ (completion * 100)|round }}%"></i></div></div>
+</div>
+</div>
+<section class="chart-card"><h2>Ангийн өдрийн дундаж үнэлгээ</h2>{{ chart|safe }}</section>
+{% if levels %}
+<div class="kpis metrics">
+  <div class="kpi kpi-amber{% if not levels.attention %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-flag"/></svg></span><strong>{{ levels.attention }}</strong><small>Сэтгэл зүйчийн анхаарал хэрэгтэй</small><em>Нэрийг зөвхөн сэтгэл зүйч харна</em></div>
+  <div class="kpi kpi-green"><span class="kpi-ic"><svg class="ic"><use href="#i-smile"/></svg></span><strong>{{ levels.ok }}</strong><small>Хэвийн</small><em>Суурь түвшиндээ</em></div>
+  <div class="kpi{% if not levels.unknown %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-list"/></svg></span><strong>{{ levels.unknown }}</strong><small>Мэдээлэл дутуу</small><em>Бүртгэл хангалтгүй</em></div>
+</div>
+</div>
+<p class="caption">Анхаарал хэрэгтэй сурагчтай сургуулийн сэтгэл зүйч ажиллана. Багш хэн болохыг тодруулах шаардлагагүй.</p>
+{% else %}
+<p class="caption">Ангид 5-аас цөөн сурагч байгаа тул нууцлалын үүднээс түвшний тоог харуулахгүй.</p>
+{% endif %}
+<section class="feeling-distribution">
+  <h2>Сүүлийн 7 хоногийн мэдрэмжийн бүлгүүд</h2>
+  {% for family, count in families %}
+  <div class="distribution-row"><span>{{ family }}</span><div class="distribution-track"><div style="width:{{ count / max_family * 100 }}%"></div></div><strong>{{ count }}</strong></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
+{% block tour %}[
+  {sel: ".admin-hero", icon: "chart", text: "Ангийнхаа ерөнхий тоймыг эндээс харна."},
+  {sel: ".privacy-note", icon: "shield", text: "Багш зөвхөн нэргүй, нэгтгэсэн дүнг харна. Сурагч бүрийн мэдээлэл харагдахгүй."},
+  {sel: ".kpis", icon: "dashboard", text: "Сурагчийн тоо, 7 хоногийн дундаж, бүртгэлийн хувь."},
+  {sel: ".chart-card", icon: "chart", text: "Ангийн өдөр тутмын дундаж үнэлгээний график."},
+  {sel: ".mm-nav .nav-account|.mm-nav .nav-more", icon: "user", text: "Нэвтрэх нэр, нууц үгээ «Бүртгэл» хэсгээс солино."}
+]{% endblock %}

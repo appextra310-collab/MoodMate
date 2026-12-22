@@ -1,0 +1,49 @@
+{% extends "_public.html" %}
+{% block title %}Бүртгүүлэх · MoodMate{% endblock %}
+{% block content %}
+<section class="register-page">
+  <div class="register-intro">
+    <div class="register-mascot">{{ mascot|safe }}</div>
+    <span>MOODMATE-Д БҮРТГҮҮЛЭХ</span>
+    <h1>Бүртгэл үүсгээд MoodMate-аа ашиглаж эхлээрэй</h1>
+    <p>MoodMate нь сэтгэл зүйн боловсрол олгож, шаардлагатай үед сэтгэл зүйчтэй холбогдоход тусална. Хувийн мэдээллийг зөвхөн хандах эрхтэй хүмүүс харах боломжтой.</p>
+  </div>
+  <form class="register-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <div class="register-grid">
+      <label>Сургуулийн нэр
+        <input name="school" required list="school-list" placeholder="Жишээ: Сургуулийн №1" value="{{ form.school or '' }}">
+      </label>
+      <datalist id="school-list">{% for s in schools %}<option value="{{ s }}">{% endfor %}</datalist>
+      <label>Анги
+        <input name="class_name" required maxlength="10" placeholder="Жишээ: 7А" value="{{ form.class_name or '' }}">
+      </label>
+      <label>Бүлэг
+        <input name="group_name" required maxlength="10" placeholder="Жишээ: A" value="{{ form.group_name or '' }}">
+      </label>
+      <label>Овог
+        <input name="surname" required maxlength="60" autocomplete="family-name" placeholder="Овог" value="{{ form.surname or '' }}">
+      </label>
+      <label>Нэр
+        <input name="name" required maxlength="60" autocomplete="given-name" placeholder="Нэр" value="{{ form.name or '' }}">
+      </label>
+      <label>И-мэйл
+        <input name="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="none" placeholder="name@example.com" value="{{ form.email or '' }}">
+      </label>
+      <label>Нууц үг
+        <input name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Дор хаяж 8 тэмдэгт">
+      </label>
+      <label>Нууц үг давтах
+        <input name="confirm_password" type="password" minlength="8" required autocomplete="new-password">
+      </label>
+    </div>
+    <label class="consent">
+      <input type="checkbox" name="consent" value="1" required {% if form.consent %}checked{% endif %}>
+      <span>Миний мэдээллийг сэтгэл зүйн боловсрол олгох, эрсдэлийн дохиог илрүүлэх зорилгоор ашиглах бөгөөд зөвшөөрөлгүйгээр гуравдагч этгээдэд дамжуулахгүй гэдгийг ойлгосон.</span>
+    </label>
+    <button type="submit">Бүртгэл үүсгэх</button>
+    <a class="back" href="{{ url_for('login') }}">Нэвтрэх хуудас руу буцах</a>
+  </form>
+</section>
+{% endblock %}

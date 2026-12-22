@@ -1,0 +1,6 @@
+streamlit>=1.45
+pandas
+plotly
+Flask>=3.0
+openpyxl
+Pillow>=10,<13

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Сэтгэл зүйчтэй уулзах · MoodMate{% endblock %}
+{% block content %}
+<section class="consultation-header">
+  <div><small>СЭТГЭЛ ЗҮЙЧТЭЙ УУЛЗАХ</small><h1>Цаг хүсэх</h1>
+    <p>Өдөр, цагаа сонго. Хүсэлт сэтгэл зүйч баталгаажуулсны дараа уулзалт болно.</p>
+  </div>
+</section>
+<div class="consultation-layout">
+  <section class="consultation-main">
+    <div class="consultation-card">
+      <div class="section-heading">
+        <div><small class="step-kicker">1 · ӨДӨР, ЦАГ</small><h2>Сул цаг сонгох</h2></div>
+        <div class="calendar-switch">
+          <a class="{% if calendar_view == 'week' %}is-active{% endif %}" href="{{ url_for('appointments', view='week', week=0) }}">Долоо хоног</a>
+          <a class="{% if calendar_view == 'month' %}is-active{% endif %}" href="{{ url_for('appointments', view='month', month=0) }}">Сар</a>
+        </div>
+      </div>
+      <div class="calendar-toolbar">
+        {% if (calendar_view == 'week' and week_offset > 0) or (calendar_view == 'month' and month_offset > 0) %}
+        <a class="calendar-arrow" href="{{ previous_url }}" aria-label="Өмнөх хугацаа">‹</a>
+        {% else %}<span class="calendar-arrow" aria-hidden="true">‹</span>{% endif %}
+        <strong>{{ period_label }}</strong>
+        {% if (calendar_view == 'week' and week_offset < 12) or (calendar_view == 'month' and month_offset < 12) %}
+        <a class="calendar-arrow" href="{{ next_url }}" aria-label="Дараагийн хугацаа">›</a>
+        {% else %}<span class="calendar-arrow" aria-hidden="true">›</span>{% endif %}
+      </div>
+      <div class="calendar-grid{% if calendar_view == 'month' %} month-view{% endif %}" aria-label="Хуанли">
+        {% for weekday in weekdays %}<span class="calendar-weekday">{{ weekday }}</span>{% endfor %}
+        {% for day in days %}
+          {% if day.past %}
+          <div class="calendar-day closed{% if day.outside_month %} outside-month{% endif %}" aria-disabled="true"><span>{{ day.day }}</span></div>
+          {% else %}
+          <a class="calendar-day {{ 'free' if day.available_count else 'full' }}{% if day.selected %} selected{% endif %}{% if day.outside_month %} outside-month{% endif %}"
+             href="{% if calendar_view == 'week' %}{{ url_for('appointments', view='week', week=week_offset, date=day.date) }}{% else %}{{ url_for('appointments', view='month', month=month_offset, date=day.date) }}{% endif %}"
+             {% if day.selected %}aria-current="date"{% endif %}>
+            <span>{{ day.day }}</span><small>{{ day.available_count }} сул цаг</small>
+          </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="calendar-legend">
+        <span><i class="legend-dot free-dot"></i>Сул цагтай</span>
+        <span><i class="legend-dot full-dot"></i>Дүүрсэн</span>
+      </div>
+      <div class="slot-picker">
+        <h3>{{ selected_date }} · боломжтой цаг</h3>
+        <div class="slot-grid">
+          {% for slot in slots %}
+          <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="book">
+            <input type="hidden" name="appointment_date" value="{{ selected_date }}">
+            <input type="hidden" name="slot" value="{{ slot.time }}">
+            <button type="submit" class="slot-button" {% if not slot.available %}disabled aria-label="{{ slot.time }} захиалагдсан"{% endif %}>
+              {{ slot.time }}{% if not slot.available %} · Дүүрсэн{% endif %}
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+        <p class="empty-note">Нэг цагт нэг хүсэлт авах тул дүүрсэн цаг сонгох боломжгүй. Хүсэлт цуцлагдвал цаг дахин нээгдэнэ.</p>
+      </div>
+    </div>
+  </section>
+  <aside class="consultation-side">
+    <section class="consultation-card">
+      <div class="section-heading"><div><h2>Миний захиалгууд</h2></div></div>
+      {% if appointments %}
+      <div class="my-appointments">
+        {% for item in appointments %}
+        <article class="my-appointment status-card status-{% if item.status in ('declined', 'cancelled') %}cancelled{% else %}{{ item.status }}{% endif %}">
+          <div class="appointment-card-heading">
+            <div class="appointment-date-badge"><span>{{ item.appointment_date[8:10] }}</span><strong>{{ item.appointment_date }} · {{ item.slot }}</strong></div>
+            <span class="status-pill status-{% if item.status in ('declined', 'cancelled') %}cancelled{% else %}{{ item.status }}{% endif %}">
+              {{ status_labels.get(item.status, item.status) }}
+            </span>
+          </div>
+          {% if item.status in ('pending', 'confirmed') %}
+          <form method="post" class="inline-actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="cancel">
+            <input type="hidden" name="appointment_id" value="{{ item.id }}">
+            <button class="subtle-danger" type="submit">Цуцлах</button>
+          </form>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-appointments">Одоогоор захиалга алга.</div>
+      {% endif %}
+    </section>
+    <section class="consultation-notifications">
+      <p>Тэмдэглэл болон нойрны бүртгэл чинь зөвхөн чамд харагдана. Уулзалтын хүсэлтэд зөвхөн сонгосон өдөр, цаг дамжина.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

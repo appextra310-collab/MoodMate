@@ -1,0 +1,73 @@
+{% extends "_public.html" %}
+{% block title %}MoodMate · Your mood, your space{% endblock %}
+{% block content %}
+{# Шууд сайтын нүүр хуудастай ижил бүтэц (static/live.css-ийн landing-* загвар). #}
+<section class="landing-hero">
+  <div class="landing-copy campaign-copy">
+    <h1 class="campaign-title" aria-label="YOUR MOOD, YOUR SPACE"><span>YOUR MOOD, </span><span>YOUR SPACE</span></h1>
+    <div class="campaign-slogan-wrap"><p class="campaign-slogan" id="campaign-slogan">Every feeling has a place.</p></div>
+    <div class="landing-actions">
+      <a class="landing-primary" href="{{ url_for('login') }}">Нэвтрэх</a>
+      <a class="landing-secondary" href="{{ url_for('register') }}">Бүртгүүлэх</a>
+      <a class="landing-secondary" href="{{ url_for('parents') }}">Эцэг эхчүүдэд</a>
+    </div>
+  </div>
+  <div class="landing-mascot"><img class="mm-mascot mm-float" width="210" height="210" src="{{ url_for('mudi_sprite', name='relax') }}" alt="Мүүди"></div>
+  <span class="campaign-decoration campaign-heart" aria-hidden="true">♥</span>
+  <span class="campaign-decoration campaign-sparkle campaign-sparkle-one" aria-hidden="true">✦</span>
+  <span class="campaign-decoration campaign-sparkle campaign-sparkle-two" aria-hidden="true">✧</span>
+</section>
+<script>
+(() => {
+  const slogan = document.getElementById("campaign-slogan");
+  if (!slogan || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const slogans = ["Every feeling has a place.", "All feelings are welcome here.", "Feel it. Own it. Express it.",
+    "No feeling is too small.", "Be, feel, grow.", "It's okay to feel everything.", "Room for every emotion."];
+  let index = 0;
+  const show = (text) => { slogan.replaceChildren(); text.split(/(\s+)/).forEach((part) => {
+    if (/^\s+$/.test(part)) { slogan.appendChild(document.createTextNode(part)); return; }
+    const w = document.createElement("span"); w.className = "campaign-word"; w.textContent = part; slogan.appendChild(w); }); };
+  setInterval(() => {
+    slogan.classList.add("is-exiting");
+    setTimeout(() => { index = (index + 1) % slogans.length; show(slogans[index]);
+      slogan.classList.remove("is-exiting"); slogan.classList.add("is-entering");
+      setTimeout(() => slogan.classList.remove("is-entering"), 700); }, 420);
+  }, 3700);
+})();
+</script>
+
+<section class="landing-purpose">
+  <article><span>01</span><h2>Мэдрэмжээ ажиглаарай</h2><p>Өдрийн мэдрэмжээ богино, энгийн алхмаар бүртгээрэй.</p></article>
+  <article><span>02</span><h2>Нойроо ажиглаарай</h2><p>Унтсан, сэрсэн цаг болон нойрны чанараа нэг дор бүртгээрэй.</p></article>
+  <article><span>03</span><h2>Тусламж аваарай</h2><p>Сэтгэл зүйчтэй холбогдож, зөвлөгөө авах хүсэлтээ илгээгээрэй.</p></article>
+</section>
+
+<section class="landing-content" id="parents-tips">
+  <div class="landing-section-head"><div><small>ЭЦЭГ ЭХЧҮҮДЭД</small><h2>Хүүхдээ дэмжих зөвлөмж</h2></div></div>
+  <div class="landing-card-grid">
+    {% for p in parent_posts %}
+    <article class="landing-content-card"><span>{{ p.kind }}</span><h3>{{ p.title }}</h3><p>{{ p.body }}</p></article>
+    {% endfor %}
+    <article class="landing-content-card"><span>Сонсох</span><h3>Тайван сонсоорой</h3><p>Мэдрэмжийг нь үгүйсгэлгүй сонсож, юу хэрэгтэйг нь асуугаарай.</p></article>
+    <article class="landing-content-card"><span>Дэмжих</span><h3>Хамтдаа шийдэл олоорой</h3><p>Шууд шийдэл тулгахын оронд дараагийн жижиг алхмыг хамт сонгоорой.</p></article>
+    <article class="landing-content-card"><span>Тусламж</span><h3>Хэрэгтэй үед хандаарай</h3><p>Сургуулийн сэтгэл зүйчтэй зөвлөлдөөрэй. Яаралтай тусламж хэрэгтэй бол 108 руу залгаарай.</p></article>
+  </div>
+  <a class="landing-secondary" href="{{ url_for('parents') }}">Эцэг эхчүүдэд зориулсан мэдээлэл</a>
+</section>
+
+{% if tips %}
+<section class="landing-content" id="tips">
+  <div class="landing-section-head"><div><small>СЭТГЭЛ ЗҮЙЧИЙН НИЙТЭЛСЭН ЗӨВЛӨМЖ</small><h2>Өнөөдрийн зөвлөмж</h2></div></div>
+  <div class="landing-card-grid">
+    {% for t in tips %}
+    <article class="landing-content-card"><span>{{ t.kind }}</span><h3>{{ t.title }}</h3><p>{{ t.body }}</p></article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="landing-safety">
+  <div class="landing-safety-icon">🔒</div>
+  <div><small>ХУВИЙН МЭДЭЭЛЛИЙН БОДЛОГО</small><h2>Таны мэдээллийг хамгаална.</h2><p>Өдрийн мэдрэмж, чат болон уулзалтын хүсэлтийг танай сургуулийн сэтгэл зүйч харах боломжтой. Хувийн тэмдэглэл, нойрны бүртгэл зөвхөн танд харагдана. Итгэлтэй хүний холбоо барих мэдээллийг зөвхөн та өөрөө хуваалцсан үед танай сургуулийн сэтгэл зүйч харна. Апп нь онош тавихгүй бөгөөд мэргэжлийн тусламжийг орлохгүй. Яаралтай үед 108 руу залгаж, итгэдэг насанд хүрсэн хүнээс тусламж хүсээрэй.</p></div>
+</section>
+{% endblock %}

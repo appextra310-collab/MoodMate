@@ -1,0 +1,20 @@
+{% extends "_public.html" %}
+{% block title %}Нууцлал · MoodMate{% endblock %}
+{% block content %}
+<section class="privacy-hero">
+  <div><small>ТАНЫ МЭДЭЭЛЛИЙН АЮУЛГҮЙ БАЙДАЛ</small><h1>Хэн юу харах вэ?</h1></div>
+  <div class="privacy-shield" aria-label="Аюулгүй байдал">✓</div>
+</section>
+<section class="privacy-visual">
+  <article class="privacy-card student"><span>01</span><div class="privacy-icon">С</div><h2>Сурагч</h2><p>Өөрийн мэдрэмж, нойр, хувийн тэмдэглэл болон уулзалтын хүсэлтээ харна.</p></article>
+  <article class="privacy-card psychologist"><span>02</span><div class="privacy-icon">СЗ</div><h2>Сэтгэл зүйч</h2><p>Хяналт, эрсдэлийн дохио, мэргэжлийн дүгнэлт, сурагчийн илгээсэн уулзалтын хүсэлт болон итгэлтэй холбоо барих мэдээллийг харна. Хувийн тэмдэглэл, нойрны бүртгэлийг харахгүй.</p></article>
+  <article class="privacy-card teacher"><span>03</span><div class="privacy-icon">Б</div><h2>Багш</h2><p>Зөвхөн нэргүй нэгтгэсэн дүн</p></article>
+  <article class="privacy-card parent"><span>04</span><div class="privacy-icon">ЭХ</div><h2>Эцэг эх</h2><p>Одоогоор хандах эрхгүй</p></article>
+</section>
+<p class="privacy-reminder">Итгэлтэй хүний нэр, утас нь сурагч өөрөө оруулсан үед зөвхөн тухайн сурагч болон өөрийнх нь сургуулийн сэтгэл зүйчид харагдана. Уулзалтын цагийн хүсэлтийг сэтгэл зүйч баталгаажуулах эсвэл татгалзах хүртэл хүлээгдэнэ.</p>
+<section class="privacy-safe">
+  <div class="privacy-safe-icon">108</div>
+  <div><h2>Яаралтай үед</h2><p>Хэрэв өөртөө хор хүргэх тухай бодол төрж байвал ганцаараа бүү үлдээрэй. Итгэдэг насанд хүрсэн хүн болон сургуулийнхаа сэтгэл зүйчид хандаж, тусламж хүсээрэй. Танд туслах, сонсох хүмүүс бий. Яаралтай тусламж шаардлагатай бол <strong>108</strong> дугаарт залгаарай.</p></div>
+</section>
+<p><a href="{{ url_for('dashboard') if session.get('user') else url_for('login') }}">← Буцах</a></p>
+{% endblock %}

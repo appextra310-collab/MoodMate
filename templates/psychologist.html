@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Сэтгэл зүйчийн самбар · MoodMate{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div><small>СЭТГЭЛИЙН АЖИГЛАЛТ</small><h1>Сэтгэл зүйчийн самбар</h1><p>{{ school }} · зөвхөн энэ сургуулийн туршилтын өгөгдөл</p></div>
+  <div class="admin-mascot">{{ mascot|safe }}</div>
+</section>
+<form class="filters psy-filters" id="psy-filters" method="get" action="{{ url_for('psychologist') }}">
+  <label>Түвшин
+    <select name="level">
+      {% for name in ["Сургуулиар","Ангиар","Бүлгээр","Сурагч тус бүрээр"] %}
+      <option {% if level == name %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if level in ["Ангиар","Бүлгээр","Сурагч тус бүрээр"] %}
+  <label>Анги
+    <select name="class">
+      {% for item in classes %}<option {% if selected_class == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if level in ["Бүлгээр","Сурагч тус бүрээр"] %}
+  <label>Бүлэг
+    <select name="group">
+      {% for item in groups %}<option {% if selected_group == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if level == "Сурагч тус бүрээр" %}
+  <label>Сурагч
+    <select name="student_id">
+      {% for row in students.itertuples() %}<option value="{{ row.student_id }}" {% if selected_id == row.student_id %}selected{% endif %}>{{ row.name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <button type="submit">Шүүх</button>
+</form>
+{% if reset_count %}<a class="reset-alert" href="{{ url_for('resets') }}"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span><b>{{ reset_count }} сурагч</b> нууц үг сэргээх хүсэлт илгээсэн</span><svg class="ic" aria-hidden="true"><use href="#i-chevron"></use></svg></a>{% endif %}
+<p class="psy-scope">Харж буй хүрээ: <b>{% if level == "Сургуулиар" %}{{ school }}{% elif level == "Ангиар" %}{{ selected_class }} анги{% elif level == "Бүлгээр" %}{{ selected_class }} анги · {{ selected_group }} бүлэг{% else %}{{ selected_class }} · {{ selected_group }} бүлэг · нэг сурагч{% endif %}</b> · {{ results|length }} сурагч</p>
+{% if detail %}
+<section class="student-detail">
+  <div class="detail-head">
+    <div><small>СУРАГЧИЙН ДЭЛГЭРЭНГҮЙ</small><h2>{{ detail.row.name }}</h2><p>{{ detail.row.class }} · {{ detail.row.group }} бүлэг · <span class="level-pill level-{{ detail.row.level }}">{{ detail.row.level }}</span></p></div>
+    <a class="button-link" href="{{ url_for('psychologist_export', student_id=selected_id) }}"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Сурагчийн Excel татах</a>
+  </div>
+  {{ detail.chart|safe }}
+  <p class="chart-legend"><span class="legend-band"></span> Хувийн суурь түвшин (дундаж ± хазайлт) · <span class="legend-low"></span> 2 ба түүнээс доош үнэлгээ</p>
+  <p><strong>{{ detail.row.level }}:</strong> {{ detail.row.reason }}</p>
+  {% if detail.row.wants_talk %}<p class="warning-note">Сүүлийн 7 хоногт ярилцах хүсэлт илгээсэн.</p>{% endif %}
+  <p><strong>Сүүлд тэмдэглэсэн мэдрэмжүүд:</strong> {{ detail.feelings|join(", ") if detail.feelings else "Бүртгэл алга" }}</p>
+  <a href="{{ url_for('psychologist_chat', student_id=selected_id) }}">Чат руу орох →</a>
+</section>
+{% endif %}
+{% set n_red = results|selectattr("level","equalto","Улаан")|list|length %}{% set n_amber = results|selectattr("level","equalto","Шар")|list|length %}{% set n_talk = results|sum(attribute="wants_talk") %}
+<div class="kpis metrics">
+  <div class="kpi kpi-red{% if not n_red %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-alert"/></svg></span><strong>{{ n_red }}</strong><small>Улаан дохио</small><em>Яаралтай анхаарах</em></div>
+  <div class="kpi kpi-amber{% if not n_amber %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-flag"/></svg></span><strong>{{ n_amber }}</strong><small>Шар дохио</small><em>Ажиглах шаардлагатай</em></div>
+  <div class="kpi{% if not n_talk %} zero{% endif %}"><span class="kpi-ic"><svg class="ic"><use href="#i-chat"/></svg></span><strong>{{ n_talk }}</strong><small>Ярилцах хүсэлт</small><em>Сүүлийн 7 хоногт</em></div>
+  <div class="kpi kpi-blue"><span class="kpi-ic"><svg class="ic"><use href="#i-smile"/></svg></span><strong>{% if mean_mood is not none %}{{ "%.1f"|format(mean_mood) }}{% else %}—{% endif %}</strong><small>Дундаж үнэлгээ</small><em>5 онооны хуваарьт</em>{% if mean_mood is not none %}<div class="kpi-bar"><i style="width:{{ (mean_mood / 5 * 100)|round }}%"></i></div>{% endif %}</div>
+  <div class="kpi kpi-green"><span class="kpi-ic"><svg class="ic"><use href="#i-calendar"/></svg></span><strong>{{ "%.0f"|format(completion * 100) }}%</strong><small>Бүртгэлийн хувь</small><em>Бүртгэх ёстой өдрүүдээс</em><div class="kpi-bar"><i style="width:{{ (completion * 100)|round }}%"></i></div></div>
+</div>
+</div>
+{% if school_chart and not detail %}
+<section class="chart-card"><h2>Өдрийн дундаж үнэлгээ</h2>{{ school_chart|safe }}</section>
+{% endif %}
+<section class="feeling-distribution">
+  <h2>Мэдрэмжийн бүлгүүд</h2>
+  {% if not feeling_counts|sum(attribute=1) %}<p class="empty-note">Энэ хүрээнд мэдрэмжийн нэр сонгосон бүртгэл алга. Сурагчид мэдрэмжээ нэрлэж бүртгэхэд энд харагдана.</p>{% endif %}
+  {% for family, count in feeling_counts %}
+  <div class="distribution-row">
+    <span>{{ family }}</span>
+    <div class="distribution-track"><div style="width:{{ (count / max_feeling_count * 100) if max_feeling_count else 0 }}%"></div></div>
+    <strong>{{ count }}</strong>
+  </div>
+  {% endfor %}
+</section>
+<section class="psy-table">
+<div class="table-head"><h2>Сурагчид</h2><div class="seg" role="group" aria-label="Түвшнээр шүүх"><button type="button" class="on" data-lv="">Бүгд</button><button type="button" data-lv="flag">Дохиотой</button><button type="button" data-lv="Ногоон">Ногоон</button></div></div>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Сурагч</th><th>Түвшин</th><th>Шалтгаан</th><th></th></tr></thead>
+  <tbody>
+  {% for row in results %}
+  {% set href = url_for('psychologist', level='Сурагч тус бүрээр', **{'class': row.class, 'group': row.group, 'student_id': row.student_id}) %}
+  <tr data-href="{{ href }}" data-lv="{{ row.level }}" class="{% if row.level == 'Улаан' %}row-red{% elif row.level == 'Шар' %}row-amber{% endif %}"><td class="name"><a href="{{ href }}">{{ row.name }}</a><small>{{ row.class }} · {{ row.group }} бүлэг</small></td><td><span class="level-pill level-{{ row.level }}">{{ row.level }}</span></td><td class="reason">{{ row.reason }}</td><td class="go"><svg class="ic"><use href="#i-chevron"/></svg></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</section>
+<p class="export-row"><a class="button-link" href="{{ url_for('psychologist_export') }}"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>Сургуулийн Excel тайлан татах</a>
+  <small>Файлд сурагчдын хувийн мэдээлэл байгаа тул нууцлалтай хадгална уу. Татсан бүрийг аудитын логт бичнэ.</small></p>
+<form method="post" action="{{ url_for('psychologist_reset') }}" onsubmit="return confirm('Зөвхөн {{ school }}-ийн демо бүртгэл болон чатыг устгах уу?')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="danger" type="submit">Демо бүртгэлийг устгах</button>
+</form>
+<script>
+(function () {
+  var f = document.getElementById("psy-filters");
+  if (f) { f.classList.add("auto"); f.addEventListener("change", function (e) {
+    if (e.target.name === "class") { var g = f.querySelector('[name="group"]'), s = f.querySelector('[name="student_id"]'); if (g) g.disabled = true; if (s) s.disabled = true; }
+    if (e.target.name === "group") { var s2 = f.querySelector('[name="student_id"]'); if (s2) s2.disabled = true; }
+    f.submit(); }); }
+  document.querySelectorAll(".psy-table tr[data-href]").forEach(function (tr) { tr.addEventListener("click", function (e) { if (!e.target.closest("a")) location.href = tr.getAttribute("data-href"); }); });
+  var seg = document.querySelector(".psy-table .seg");
+  if (seg) seg.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    var v = b.getAttribute("data-lv");
+    document.querySelectorAll(".psy-table tbody tr").forEach(function (tr) { var l = tr.getAttribute("data-lv");
+      tr.hidden = v === "flag" ? !(l === "Улаан" || l === "Шар") : (v ? l !== v : false); }); });
+})();
+</script>
+{% endblock %}
+{% block tour %}[
+  {sel: "", icon: "dashboard", text: "Сэтгэл зүйчийн самбарт тавтай морил. Гол хэсгүүдийг богино аяллаар үзүүлье."},
+  {sel: ".filters", icon: "list", text: "Сургууль, анги, бүлэг эсвэл сурагч тус бүрээр шүүж харна."},
+  {sel: ".metrics", icon: "chart", text: "Дундаж үнэлгээ, бүртгэлийн хувь зэрэг гол үзүүлэлтүүд."},
+  {sel: ".psy-table", icon: "check", text: "Эрсдэлийн дохиотой сурагчид энд эрэмбэлэгдэж гарна."},
+  {sel: ".export-row", icon: "list", text: "Тайланг Excel файлаар татаж авна."},
+  {sel: '.mm-nav a[data-icon="chat"]', icon: "chat", text: "Сурагчдын мессеж энд ирнэ. Яаралтай дохиотой чат хамгийн дээр гарна."},
+  {sel: ".mm-nav .nav-account|.mm-nav .nav-more", icon: "user", text: "Нэвтрэх нэр, нууц үгээ «Бүртгэл» хэсгээс солино."},
+  {sel: "#tour-btn|.mm-nav .nav-more", icon: "question", text: "Энэ зааврыг хүссэн үедээ дахин үзэж болно."}
+]{% endblock %}

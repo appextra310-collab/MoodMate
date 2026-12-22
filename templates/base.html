@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}MoodMate{% endblock %}</title>
+  <meta name="theme-color" content="#7668D7">
+  <meta name="application-name" content="MoodMate">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MoodMate">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon-32.png') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/icon.svg') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <script>
+    (function () {
+      var saved = localStorage.getItem("moodmate-theme");
+      var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : (dark ? "dark" : "light");
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='ui.js') }}"></script>
+  {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='mm_ui.css') }}">
+  {% endblock %}
+</head>
+<body{% block body_class %}{% endblock %}>
+  {% include "_icons.svg" %}
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Шөнийн горим" aria-pressed="false" title="Шөнийн горим"></button>
+  {% if session.get("user") %}
+  {% set role = session.user.role %}
+  {% macro link(endpoint, icon, label, extra="", badge=0, active=(), primary=False) -%}
+    <a class="nav-link{{ ' active' if request.endpoint == endpoint or request.endpoint in active }}{{ extra }}" href="{{ url_for(endpoint) }}" data-icon="{{ icon }}"{% if primary %} data-primary{% endif %}{% if request.endpoint == endpoint or request.endpoint in active %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-{{ icon }}"></use></svg></span><span class="nav-label">{{ label }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} уншаагүй">{{ badge }}</span>{% endif %}</a>
+  {%- endmacro %}
+  <nav class="app-nav mm-nav{{ ' app-nav-psychologist' if role != 'student' }}" aria-label="Үндсэн цэс">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">M</span>MoodMate</a>
+    {% if role == "student" %}
+      {{ link("student", "home", "Нүүр", primary=True) }}
+      {{ link("journal", "journal", "Тэмдэглэл") }}
+      {{ link("breathing", "breath", "Амьсгалын дасгал", primary=True) }}
+      {{ link("sleep", "sleep", "Нойр", primary=True) }}
+      {{ link("help_page", "help", "Тусламж") }}
+      {{ link("student_chat", "chat", "Чат", badge=chat_unread, primary=True) }}
+      {{ link("appointments", "calendar", "Зөвлөгөө") }}
+      {{ link("avatar", "shirt", "Мүүди хувцаслах") }}
+    {% elif role == "psychologist" %}
+      {{ link("psychologist", "dashboard", "Самбар", primary=True) }}
+      {{ link("appointments", "calendar", "Зөвлөгөө") }}
+      {{ link("psychologist_chats", "chat", "Чат", badge=chat_unread, active=("psychologist_chat",), primary=True) }}
+      {{ link("algorithm", "check", "Алгоритм", primary=True) }}
+      {{ link("content", "journal", "Агуулга") }}
+      {{ link("teachers", "users", "Багш нар") }}
+      {{ link("resets", "key", "Нууц үг сэргээх", badge=reset_count) }}
+    {% elif role == "teacher" %}
+      {{ link("teacher", "chart", "Ангийн тойм", primary=True) }}
+    {% elif role == "admin" %}
+      {{ link("admin", "users", "Хэрэглэгчид", primary=True) }}
+      {{ link("admin_audit", "list", "Аудитын лог", primary=True) }}
+      {{ link("resets", "key", "Нууц үг сэргээх", badge=reset_count) }}
+    {% endif %}
+    {{ link("privacy", "shield", "Нууцлал") }}
+    <a class="nav-link nav-account{{ ' active' if request.endpoint == 'account' }}" href="{{ url_for('account') }}" data-icon="user" data-sheet-label="Бүртгэл ({{ session.user.username }})" title="Бүртгэл, нууц үг"{% if request.endpoint == 'account' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-user"></use></svg></span><span class="nav-label">{{ session.user.username }}</span></a>
+    <button type="button" class="tour-btn" id="tour-btn" hidden aria-label="Заавар үзэх" title="Заавар үзэх"><svg class="ic" aria-hidden="true"><use href="#i-question"></use></svg></button>
+    {{ link("logout", "logout", "Гарах", " logout") }}
+    <button type="button" class="nav-link nav-more" aria-haspopup="dialog"><span class="nav-icon" aria-hidden="true"><svg class="ic"><use href="#i-more"></use></svg></span><span class="nav-label">Цааш</span></button>
+  </nav>
+  {% endif %}
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    mmPlaceToggle();
+    window.matchMedia("(min-width: 701px)").addEventListener("change", mmPlaceToggle);
+    mmInitNav();
+    document.getElementById("theme-toggle").addEventListener("click", mmToggleTheme);
+    {% if session.get("user") %}mmTourInit({% block tour %}[]{% endblock %}, "mm-tour-{{ session.user.role }}-{{ request.endpoint }}-v1");{% endif %}
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("{{ url_for('service_worker') }}"));
+    }
+  </script>
+</body>
+</html>

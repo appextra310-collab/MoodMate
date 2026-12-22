@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Нойр · MoodMate{% endblock %}
+{% block content %}
+<section class="journal-header journal-page-header">
+  <div><small>НОЙР БА АМРАЛТ</small><h1>Нойр</h1></div>
+  <span>Өнгөрсөн шөнө хэдэд унтаж, хэдэд сэрснээ тэмдэглээд өөрийгөө ажиглаарай.</span>
+</section>
+
+<div class="sleep-layout sleep-workspace">
+  <form class="sleep-form sleep-creator" method="post" id="sleep-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Өнөөдрийн тэмдэглэлээ засах</h2>
+    <div class="sleep-time-grid">
+      <section class="sleep-time-card bedtime-card">
+        <label for="bedtime"><span>🌙 &nbsp;Унтсан цаг</span><input id="bedtime" name="bedtime" type="time" lang="en-GB" required value="{{ current.bedtime }}"></label>
+        <div class="time-presets" aria-label="Унтсан цаг сонгох">
+          {% for time in ["21:30", "22:00", "22:30", "23:00", "23:30"] %}
+          <button type="button" data-time-target="bedtime" data-time="{{ time }}">{{ time }}</button>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="sleep-time-card wake-card">
+        <label for="wake-time"><span>🌞 &nbsp;Сэрсэн цаг</span><input id="wake-time" name="wake_time" type="time" lang="en-GB" required value="{{ current.wake_time }}"></label>
+        <div class="time-presets" aria-label="Сэрсэн цаг сонгох">
+          {% for time in ["06:00", "06:30", "07:00", "07:30", "08:00"] %}
+          <button type="button" data-time-target="wake-time" data-time="{{ time }}">{{ time }}</button>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+    <section class="sleep-duration-card">
+      <span>Нийт унтсан</span>
+      <div class="sleep-duration-heading"><strong id="sleep-duration">—</strong><span id="sleep-status" class="sleep-status">Цагаа сонгоно уу</span></div>
+      <div class="sleep-scale" aria-hidden="true">
+        <div class="sleep-target-range"></div><span class="sleep-marker" id="sleep-marker"></span>
+      </div>
+      <div class="sleep-scale-labels"><span>0</span><span>4</span><span>8</span><span>12 цаг</span></div>
+      <strong id="sleep-message" class="sleep-message">Унтсан болон сэрсэн цагаа сонгоорой.</strong>
+    </section>
+    <fieldset class="sleep-quality-picker">
+      <legend>Нойр чинь хэр байсан бэ?</legend>
+      <div class="sleep-quality-options">
+        {% for value, face, label in [(1, "😫", "Маш муу"), (2, "😕", "Муу"), (3, "😐", "Дунд"), (4, "🙂", "Сайн"), (5, "😄", "Маш сайн")] %}
+        <label class="sleep-quality-option">
+          <input type="radio" name="quality" value="{{ value }}" {% if current.quality == value %}checked{% endif %} required>
+          <span class="quality-face" aria-hidden="true">{{ face }}</span><span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button class="sleep-save" type="submit">✓ &nbsp; Шинэчлэх</button>
+  </form>
+
+  <aside class="sleep-guide">
+    <h2>♧ &nbsp;Сайн нойрны 3 зөвлөгөө</h2>
+    <article><span aria-hidden="true">⏰</span><div><h3>Нойрны цаг</h3><p>Ажлын болон амралтын өдөр ижил цагт унтаж, сэрэхийг хичээ.</p></div></article>
+    <article><span aria-hidden="true">🚫</span><div><h3>Дэлгэцээс завсар</h3><p>Унтахын өмнө 30 минут утас, дэлгэцээс хол бай.</p></div></article>
+    <article><span aria-hidden="true">🛏️</span><div><h3>Тайван орчин</h3><p>Өрөөгөө сэрүүхэн, бараан, чимээгүй байлга.</p></div></article>
+    <p class="sleep-source">Өсвөр насныханд (13–18 нас) өдөрт 8–10 цаг нойр зөвлөдөг. Эх сурвалж: Америкийн нойрны анагаахын академи, 2016.</p>
+  </aside>
+</div>
+
+<section class="sleep-history">
+  <h2>Миний нойр · сүүлийн 7 бүртгэл</h2>
+  {% if history %}
+  <div class="sleep-summary-grid">
+    <article><strong>{{ average_minutes // 60 }} цаг {{ average_minutes % 60 }} мин</strong><span>Дундаж нойр</span></article>
+    <article><strong>😐 {{ "%.1f"|format(average_quality) }}/5</strong><span>Дундаж чанар</span></article>
+    <article><strong>{{ target_nights }}/{{ history|length }}</strong><span>Хангалттай унтсан шөнө</span></article>
+  </div>
+  <div class="sleep-legend"><span>Зөвлөдөг 8–10 цаг</span><span>Хангалттай</span><span>Бага зэрэг дутуу</span><span>Бага / хэт их</span></div>
+  <div class="sleep-chart" role="img" aria-label="Сүүлийн нойрны бүртгэлүүдийн хугацааны график">
+    {% for record in history %}
+    <div class="sleep-chart-column">
+      <span class="sleep-chart-value">{{ "%.1f"|format(record.duration_minutes / 60) }}</span>
+      <div class="sleep-chart-track"><i class="{% if record.duration_minutes >= 480 and record.duration_minutes <= 600 %}target{% elif record.duration_minutes >= 420 %}near-target{% else %}low{% endif %}" style="--sleep-height:{{ record.chart_height }}%"></i></div>
+      <span class="sleep-chart-date">{{ record.sleep_date[5:] }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="sleep-history-list">
+    {% for record in history %}
+    <article><strong>{{ record.sleep_date }}</strong><span>{{ record.bedtime }} → {{ record.wake_time }}</span><span>{{ record.duration_label }} · {{ record.quality }}/5 · {{ record.quality_label }}</span></article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><span>☾</span>Бүртгэл хараахан алга. Өнөөдрийн нойроо дээр тэмдэглээрэй.</div>
+  {% endif %}
+</section>
+
+<script>
+  (function () {
+    var bedtime = document.getElementById("bedtime");
+    var wakeTime = document.getElementById("wake-time");
+    var duration = document.getElementById("sleep-duration");
+    var status = document.getElementById("sleep-status");
+    var message = document.getElementById("sleep-message");
+    var marker = document.getElementById("sleep-marker");
+    function updateDuration() {
+      if (!bedtime.value || !wakeTime.value) {
+        duration.textContent = "—";
+        status.textContent = "Цагаа сонгоно уу";
+        message.textContent = "Унтсан болон сэрсэн цагаа сонгоорой.";
+        return;
+      }
+      var bedParts = bedtime.value.split(":").map(Number);
+      var wakeParts = wakeTime.value.split(":").map(Number);
+      var minutes = (wakeParts[0] * 60 + wakeParts[1] - bedParts[0] * 60 - bedParts[1] + 1440) % 1440;
+      var hours = Math.floor(minutes / 60);
+      var remainder = minutes % 60;
+      duration.textContent = hours + " цаг " + remainder + " мин";
+      marker.style.left = Math.min(100, minutes / 720 * 100) + "%";
+      if (minutes >= 480 && minutes <= 600) {
+        status.textContent = "Хангалттай унтжээ";
+        status.className = "sleep-status good";
+        message.textContent = "Сайн байна! Энэ хэмнэлээ хадгалаарай.";
+      } else if (minutes >= 420 && minutes < 480) {
+        status.textContent = "Бага зэрэг дутуу";
+        status.className = "sleep-status near";
+        message.textContent = "Боломжтой бол бага зэрэг эрт амраарай.";
+      } else {
+        status.textContent = minutes > 600 ? "Хэт удаан унтжээ" : "Дутуу унтжээ";
+        status.className = "sleep-status low";
+        message.textContent = "Нойрны хэмнэлээ аажмаар тогтмолжуулахыг хичээгээрэй.";
+      }
+    }
+    document.querySelectorAll(".time-presets button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = document.getElementById(button.dataset.timeTarget);
+        target.value = button.dataset.time;
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+        target.dispatchEvent(new Event("change", { bubbles: true }));
+        button.parentElement.querySelectorAll("button").forEach(function (item) { item.classList.toggle("selected", item === button); });
+        updateDuration();
+      });
+    });
+    bedtime.addEventListener("input", updateDuration);
+    wakeTime.addEventListener("input", updateDuration);
+    bedtime.addEventListener("change", updateDuration);
+    wakeTime.addEventListener("change", updateDuration);
+    updateDuration();
+  })();
+</script>
+{% endblock %}

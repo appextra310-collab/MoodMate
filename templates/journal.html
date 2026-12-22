@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Миний тэмдэглэл · MoodMate{% endblock %}
+{% block content %}
+<section class="journal-header journal-page-header">
+  <div><small>ӨДРИЙН ТЭМДЭГЛЭЛ</small><h1>Миний тэмдэглэл</h1></div>
+  <span>Бодлоо бичиж, зурах хэрэгслээр илэрхийлээрэй.</span>
+</section>
+
+<div class="journal-layout journal-workspace">
+  <form class="journal-form journal-creator" method="post" id="journal-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="drawing_data" id="drawing-data">
+
+    <label class="field-title" for="journal-title">⚑ <span>Гарчиг</span><small>заавал биш</small></label>
+    <input id="journal-title" name="title" maxlength="120" placeholder="Жишээ нь: Шалгалтын өдөр, Найзтайгаа уулзсан">
+
+    <fieldset class="mood-picker">
+      <legend>Өнөөдрийн мэдрэмж</legend>
+      <div class="mood-options">
+        {% for value, face, label in [(5, "😀", "Маш сайн"), (4, "🙂", "Сайн"), (3, "😐", "Дунд зэрэг"), (2, "😔", "Муу"), (1, "😟", "Маш муу")] %}
+        <label class="mood-option">
+          <input type="radio" name="mood" value="{{ value }}" required>
+          <span class="mood-face" aria-hidden="true">{{ face }}</span><span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <section class="journal-writing">
+      <div class="journal-section-title"><span aria-hidden="true">▤</span><label for="journal-body">Бичих</label><small><span id="journal-count">0</span>/2000</small></div>
+      <div class="journal-prompts" aria-label="Бичих санаа">
+        <button type="button" data-prompt="Өнөөдөр намайг баярлуулсан зүйл...">Өнөөдөр намайг баярлуулсан зүйл...</button>
+        <button type="button" data-prompt="Намайг санаа зовоож буй зүйл...">Намайг санаа зовоож буй зүйл...</button>
+        <button type="button" data-prompt="Би талархаж байгаа зүйл...">Би талархаж байгаа зүйл...</button>
+      </div>
+      <textarea id="journal-body" name="body" maxlength="2000" placeholder="Өнөөдөр юу анзаарсан бэ? Санаа авах бол дээрх товчнуудаас сонгоорой."></textarea>
+    </section>
+
+    <section class="journal-drawing">
+      <div class="journal-section-title"><span aria-hidden="true">▧</span><span>Зурах</span></div>
+      <div class="draw-toolbar">
+        <div class="draw-tool-group" role="group" aria-label="Зураг зурах хэрэгсэл">
+          <button type="button" class="draw-tool active" data-tool="pen" aria-pressed="true">✎ <span>Үзэг</span></button>
+          <button type="button" class="draw-tool" data-tool="marker" aria-pressed="false">▱ <span>Маркер</span></button>
+          <button type="button" class="draw-tool" data-tool="shape" aria-pressed="false">◉ <span>Дүрс</span></button>
+          <button type="button" class="draw-tool" data-tool="eraser" aria-pressed="false">◇ <span>Арилгагч</span></button>
+        </div>
+        <div class="draw-options">
+          <div class="color-palette" role="group" aria-label="Өнгө сонгох">
+            {% for color in ["#30284b", "#6748c9", "#d34470", "#e79a3d", "#edcf4e", "#57b77b", "#5289dc", "#9d64cf"] %}
+            <button type="button" class="color-swatch{% if loop.index == 2 %} selected{% endif %}" style="--swatch:{{ color }}" data-color="{{ color }}" aria-label="{{ color }}"></button>
+            {% endfor %}
+            <label class="custom-color" title="Өөр өнгө сонгох"><input type="color" id="pen-color" value="#6748c9" aria-label="Өөр өнгө сонгох"></label>
+          </div>
+          <div class="brush-sizes" role="group" aria-label="Зураасны хэмжээ">
+            <button type="button" data-size="3" aria-label="Нарийн зураас"><i class="size-dot size-small"></i></button>
+            <button type="button" class="selected" data-size="7" aria-label="Дунд зураас"><i class="size-dot size-medium"></i></button>
+            <button type="button" data-size="13" aria-label="Бүдүүн зураас"><i class="size-dot size-large"></i></button>
+          </div>
+          <div class="canvas-actions">
+            <button type="button" id="undo-drawing" aria-label="Буцаах" title="Буцаах">↶</button>
+            <button type="button" id="redo-drawing" aria-label="Дахин хийх" title="Дахин хийх">↷</button>
+            <button type="button" id="clear-canvas" aria-label="Зургийг цэвэрлэх" title="Зургийг цэвэрлэх">♲</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sticker-tray">
+        <p>Дүрсээ сонгоод зураг дээр дараарай. Хуруугаа чирвэл байрлалаа өөрчилнө.</p>
+        <strong>МҮҮДИ</strong>
+        <div class="sticker-row">
+          {% for name, sprite, label in [("fun", "fun", "Баяртай Мүүди"), ("curious", "curious", "Сониуч Мүүди"), ("relax", "relax", "Тайван Мүүди"), ("sad", "sad", "Гунигтай Мүүди"), ("anxious", "anxious", "Санаа зовсон Мүүди"), ("angry", "angry", "Ууртай Мүүди")] %}
+          <button type="button" class="sticker-choice" data-sticker-kind="mudi" data-sticker-value="{{ sprite }}" aria-label="{{ label }}"><img src="{{ url_for('mudi_sprite', name=sprite) }}" alt=""></button>
+          {% endfor %}
+        </div>
+        <strong>ЭМОЖИ</strong>
+        <div class="sticker-row">
+          {% for emoji in ["💗", "⭐", "🌞", "🌈", "🌸", "☁️", "🌙", "✨", "🎈", "🎠", "🍀", "🦋"] %}
+          <button type="button" class="sticker-choice emoji-choice" data-sticker-kind="emoji" data-sticker-value="{{ emoji }}" aria-label="{{ emoji }}">{{ emoji }}</button>
+          {% endfor %}
+        </div>
+        <strong>ХЭЛБЭР (СОНГОСОН ӨНГӨӨР)</strong>
+        <div class="sticker-row shape-choices">
+          {% for shape, symbol in [("circle", "○"), ("square", "□"), ("triangle", "△"), ("heart", "♡"), ("star", "☆")] %}
+          <button type="button" class="sticker-choice shape-choice" data-shape="{{ shape }}" aria-label="{{ shape }}">{{ symbol }}</button>
+          {% endfor %}
+        </div>
+        <div class="mudi-sticker-images" aria-hidden="true">
+          {% for sprite in ["fun", "curious", "relax", "sad", "anxious", "angry"] %}
+          <img id="sticker-mudi-{{ sprite }}" src="{{ url_for('mudi_sprite', name=sprite) }}" alt="">
+          {% endfor %}
+        </div>
+      </div>
+      <canvas id="journal-canvas" width="900" height="320" aria-label="Тэмдэглэлдээ зураг зурах талбар"></canvas>
+    </section>
+    <button class="journal-save" type="submit">✓ &nbsp; Тэмдэглэл хадгалах</button>
+  </form>
+
+  <aside class="journal-aside">
+    <section class="journal-tip-card">
+      <h2>✧ &nbsp;Бичиж эсвэл зурж болно</h2>
+      <p>Өөрт тохирох хэв маягаар мэдрэмжээ илэрхийлээрэй. Зөв, буруу гэж байхгүй.</p>
+      <div class="journal-stats">
+        <div><strong>{{ total }}</strong><span>Нийт тэмдэглэл</span></div>
+        <div><strong>{{ month_total }}</strong><span>Энэ сар</span></div>
+      </div>
+      <ul>
+        <li>Өдөрт 2–3 өгүүлбэр хангалттай.</li>
+        <li>Үгээр хэлэхэд хэцүү бол өнгө, хэлбэрээр зураарай.</li>
+        <li>Тэмдэглэл зөвхөн чамд харагдана.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<section class="history-section journal-history">
+  <small class="step-kicker">СҮҮЛИЙН 7 ТЭМДЭГЛЭЛ</small>
+  <h2>Өмнөх тэмдэглэл</h2>
+  {% if entries %}
+    {% for entry in entries %}
+    <article class="journal-entry">
+      <small>{{ entry.entry_date }} · {{ entry.mood }}/5 · {{ entry.mood_label }}</small>
+      <h3>{{ entry.title or "Гарчиггүй тэмдэглэл" }}</h3>
+      {% if entry.body %}<p class="journal-entry-body">{{ entry.body }}</p>{% endif %}
+      {% if entry.drawing_data %}<img src="{{ entry.drawing_data }}" alt="Таны тэмдэглэлд хадгалсан зураг">{% endif %}
+      <form method="post" onsubmit="return confirm('Энэ тэмдэглэлийг бүрмөсөн устгах уу?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="entry_id" value="{{ entry.id }}">
+        <button class="subtle-danger" type="submit">Устгах</button>
+      </form>
+    </article>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state"><span>✎</span>Одоогоор тэмдэглэл алга. Эхнийхээ тэмдэглэлийг дээр үүсгээрэй.</div>
+  {% endif %}
+</section>
+
+<script>
+  (function () {
+    var canvas = document.getElementById("journal-canvas");
+    var form = document.getElementById("journal-form");
+    var context = canvas.getContext("2d", { willReadFrequently: true });
+    var colorInput = document.getElementById("pen-color");
+    var body = document.getElementById("journal-body");
+    var count = document.getElementById("journal-count");
+    var tool = "pen", color = colorInput.value, size = 7, drawing = false;
+    var start = null, selectedSticker = null, selectedShape = "circle";
+    var snapshots = [], snapshotHasDrawing = [], snapshotIndex = -1, hasDrawing = false;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    function point(event) {
+      var rect = canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * canvas.width / rect.width,
+        y: (event.clientY - rect.top) * canvas.height / rect.height
+      };
+    }
+    function remember() {
+      snapshots = snapshots.slice(0, snapshotIndex + 1);
+      snapshotHasDrawing = snapshotHasDrawing.slice(0, snapshotIndex + 1);
+      snapshots.push(context.getImageData(0, 0, canvas.width, canvas.height));
+      snapshotHasDrawing.push(hasDrawing);
+      if (snapshots.length > 20) {
+        snapshots.shift();
+        snapshotHasDrawing.shift();
+      }
+      snapshotIndex = snapshots.length - 1;
+    }
+    function restore(index) {
+      if (index < 0 || index >= snapshots.length) return;
+      snapshotIndex = index;
+      context.putImageData(snapshots[snapshotIndex], 0, 0);
+      hasDrawing = snapshotHasDrawing[snapshotIndex];
+    }
+    function drawShape(shape, x, y, width, height) {
+      context.beginPath();
+      if (shape === "circle") {
+        context.ellipse(x + width / 2, y + height / 2, Math.abs(width / 2), Math.abs(height / 2), 0, 0, Math.PI * 2);
+      } else if (shape === "square") {
+        context.rect(x, y, width, height);
+      } else if (shape === "triangle") {
+        context.moveTo(x + width / 2, y);
+        context.lineTo(x + width, y + height);
+        context.lineTo(x, y + height);
+        context.closePath();
+      } else if (shape === "heart") {
+        var top = y + height * .32;
+        context.moveTo(x + width / 2, y + height);
+        context.bezierCurveTo(x + width * .08, top, x + width * .12, y, x + width / 2, y + height * .3);
+        context.bezierCurveTo(x + width * .88, y, x + width * .92, top, x + width / 2, y + height);
+      } else {
+        for (var i = 0; i < 10; i++) {
+          var radius = i % 2 === 0 ? Math.min(Math.abs(width), Math.abs(height)) / 2 : Math.min(Math.abs(width), Math.abs(height)) / 4;
+          var angle = -Math.PI / 2 + i * Math.PI / 5;
+          var px = x + width / 2 + Math.cos(angle) * radius;
+          var py = y + height / 2 + Math.sin(angle) * radius;
+          if (i === 0) context.moveTo(px, py); else context.lineTo(px, py);
+        }
+        context.closePath();
+      }
+      context.strokeStyle = color;
+      context.lineWidth = size * canvas.width / canvas.clientWidth;
+      context.stroke();
+    }
+    function stamp(pointAt) {
+      if (selectedSticker.kind === "mudi") {
+        var image = document.getElementById("sticker-mudi-" + selectedSticker.value);
+        if (image && image.complete && image.naturalWidth) {
+          var stampSize = 78 * canvas.width / canvas.clientWidth;
+          context.drawImage(image, pointAt.x - stampSize / 2, pointAt.y - stampSize / 2, stampSize, stampSize);
+        }
+      } else {
+        var fontSize = 54 * canvas.width / canvas.clientWidth;
+        context.font = fontSize + "px 'Segoe UI Emoji', sans-serif";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(selectedSticker.value, pointAt.x, pointAt.y);
+      }
+      hasDrawing = true;
+      remember();
+    }
+    function setTool(nextTool) {
+      tool = nextTool;
+      selectedSticker = null;
+      document.querySelectorAll(".sticker-choice").forEach(function (button) { button.classList.remove("selected"); });
+      document.querySelectorAll(".draw-tool").forEach(function (button) {
+        var active = button.dataset.tool === tool;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      canvas.classList.toggle("shape-cursor", tool === "shape");
+    }
+    canvas.addEventListener("pointerdown", function (event) {
+      var p = point(event);
+      if (selectedSticker) {
+        stamp(p);
+        return;
+      }
+      drawing = true;
+      start = p;
+      canvas.setPointerCapture(event.pointerId);
+      context.beginPath();
+      context.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener("pointermove", function (event) {
+      if (!drawing || tool === "shape") return;
+      var p = point(event);
+      context.globalCompositeOperation = tool === "eraser" ? "destination-out" : "source-over";
+      context.globalAlpha = tool === "marker" ? .42 : 1;
+      context.strokeStyle = color;
+      context.lineWidth = size * (tool === "marker" ? 2 : 1) * canvas.width / canvas.clientWidth;
+      context.lineTo(p.x, p.y);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(p.x, p.y);
+      hasDrawing = true;
+    });
+    function finishDrawing() {
+      if (!drawing) return;
+      if (tool === "shape" && start) {
+        var end = point(lastPointerEvent);
+        drawShape(selectedShape, start.x, start.y, end.x - start.x, end.y - start.y);
+        hasDrawing = true;
+      }
+      drawing = false;
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "source-over";
+      remember();
+    }
+    var lastPointerEvent = null;
+    canvas.addEventListener("pointermove", function (event) { lastPointerEvent = event; });
+    canvas.addEventListener("pointerup", function (event) { lastPointerEvent = event; finishDrawing(); });
+    canvas.addEventListener("pointercancel", function () { drawing = false; });
+    document.querySelectorAll(".draw-tool").forEach(function (button) {
+      button.addEventListener("click", function () { setTool(button.dataset.tool); });
+    });
+    document.querySelectorAll(".color-swatch").forEach(function (button) {
+      button.addEventListener("click", function () {
+        color = button.dataset.color;
+        colorInput.value = color;
+        document.querySelectorAll(".color-swatch").forEach(function (item) { item.classList.toggle("selected", item === button); });
+      });
+    });
+    colorInput.addEventListener("input", function () {
+      color = colorInput.value;
+      document.querySelectorAll(".color-swatch").forEach(function (item) { item.classList.remove("selected"); });
+    });
+    document.querySelectorAll(".brush-sizes button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        size = Number(button.dataset.size);
+        document.querySelectorAll(".brush-sizes button").forEach(function (item) { item.classList.toggle("selected", item === button); });
+      });
+    });
+    document.querySelectorAll(".sticker-choice[data-sticker-kind]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        setTool("pen");
+        selectedSticker = { kind: button.dataset.stickerKind, value: button.dataset.stickerValue };
+        button.classList.add("selected");
+      });
+    });
+    document.querySelectorAll(".shape-choice").forEach(function (button) {
+      button.addEventListener("click", function () {
+        selectedShape = button.dataset.shape;
+        setTool("shape");
+        button.classList.add("selected");
+      });
+    });
+    document.getElementById("clear-canvas").addEventListener("click", function () {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      hasDrawing = false;
+      remember();
+    });
+    document.getElementById("undo-drawing").addEventListener("click", function () { restore(snapshotIndex - 1); });
+    document.getElementById("redo-drawing").addEventListener("click", function () { restore(snapshotIndex + 1); });
+    document.querySelectorAll(".journal-prompts button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        body.value = body.value ? body.value + "\n" + button.dataset.prompt : button.dataset.prompt;
+        body.dispatchEvent(new Event("input"));
+        body.focus();
+      });
+    });
+    body.addEventListener("input", function () { count.textContent = String(body.value.length); });
+    remember();
+    form.addEventListener("submit", function () {
+      document.getElementById("drawing-data").value = hasDrawing ? canvas.toDataURL("image/png") : "";
+    });
+  })();
+</script>
+{% endblock %}
