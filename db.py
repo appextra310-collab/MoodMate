@@ -25,6 +25,10 @@ ROLES = ("student", "psychologist", "teacher", "admin")
 ROLE_NAMES = {"student": "Сурагч", "psychologist": "Сэтгэл зүйч", "teacher": "Багш", "admin": "Админ"}
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS schools (
+    name TEXT PRIMARY KEY COLLATE NOCASE,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS students (
     student_id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
@@ -174,6 +178,7 @@ def connect():
         if new:
             _restrict(DB_PATH)
         _migrate_from_files(conn)
+        _sync_schools(conn)
         _ensure_staff(conn)
         yield conn
         conn.commit()
@@ -244,6 +249,22 @@ def _migrate_from_files(conn: sqlite3.Connection) -> None:
                              (int(sid), json.dumps(value, ensure_ascii=False)))
     _seed_staff(conn)
     conn.execute("INSERT INTO meta (key, value) VALUES ('migrated', ?)", (_now(),))
+
+
+def _sync_schools(conn: sqlite3.Connection) -> None:
+    """CSV/хуучин DB-аас үлдсэн сургуульүүдийг schools table-д нэг удаа синк хийнэ."""
+    names = set()
+    names.update(r[0] for r in conn.execute(
+        "SELECT DISTINCT school FROM students WHERE school IS NOT NULL AND TRIM(school) <> ''"
+    ).fetchall())
+    names.update(r[0] for r in conn.execute(
+        "SELECT DISTINCT school FROM users WHERE school IS NOT NULL AND TRIM(school) <> ''"
+    ).fetchall())
+    now = _now()
+    conn.executemany(
+        "INSERT OR IGNORE INTO schools (name, created_at) VALUES (?, ?)",
+        [(str(name).strip(), now) for name in names if str(name).strip()],
+    )
 
 
 _STAFF_CHECKED = set()
@@ -318,8 +339,19 @@ def list_users() -> list[dict]:
 
 def schools() -> list[str]:
     with connect() as conn:
-        rows = conn.execute("SELECT DISTINCT school FROM students UNION SELECT DISTINCT school FROM users WHERE school IS NOT NULL").fetchall()
-    return sorted(r[0] for r in rows if r[0])
+        rows = conn.execute("SELECT name FROM schools ORDER BY name COLLATE NOCASE").fetchall()
+    return [r[0] for r in rows if r[0]]
+
+
+def add_school(name: str) -> str:
+    name = (name or "").strip()
+    if not name or len(name) > 120:
+        raise ValueError("Сургуулийн нэр 1–120 тэмдэгт байна.")
+    with connect() as conn:
+        if conn.execute("SELECT 1 FROM schools WHERE name = ? COLLATE NOCASE", (name,)).fetchone():
+            raise ValueError("Ийм нэртэй сургууль аль хэдийн бүртгэлтэй байна.")
+        conn.execute("INSERT INTO schools (name, created_at) VALUES (?, ?)", (name, _now()))
+    return name
 
 
 def create_user(username: str, password: str, role: str, school: Optional[str] = None,

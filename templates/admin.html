@@ -8,6 +8,17 @@
 <div class="metrics">
   {% for r in roles %}<div><small>{{ role_names[r] }}</small><strong>{{ counts[r] }}</strong></div>{% endfor %}
 </div>
+<details class="admin-card">
+  <summary>+ Сургуулийн нэр нэмэх</summary>
+  <form method="post" class="admin-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="add_school">
+    <label>Сургуулийн нэр
+      <input name="school" required maxlength="120" placeholder="Жишээ: Сургуулийн №1">
+    </label>
+    <button type="submit">Сургуулийг нэмэх</button>
+  </form>
+</details>
 <details class="admin-card" {% if not users %}open{% endif %}>
   <summary>+ Шинэ данс нэмэх</summary>
   <form method="post" class="admin-form" id="create-form">

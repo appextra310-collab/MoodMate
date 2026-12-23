@@ -340,7 +340,7 @@ def register():
     if current_user():
         return redirect(url_for("dashboard"))
     form, error = {}, None
-    schools = sorted(db.roster()["school"].unique())
+    schools = db.schools()
     if request.method == "POST":
         form = {k: (request.form.get(k) or "").strip() for k in ("school", "class_name", "group_name", "surname", "name", "email")}
         form["consent"] = request.form.get("consent") == "1"
@@ -1354,6 +1354,11 @@ def admin():
         action = request.form.get("action")
         target = request.form.get("user_id", "")
         try:
+            if action == "add_school":
+                school = db.add_school(request.form.get("school", ""))
+                log("school_add", school)
+                flash(f"{school} сургууль нэмэгдлээ.")
+                return redirect(url_for("admin"))
             if action == "create":
                 role = request.form.get("role", "")
                 new = db.create_user(

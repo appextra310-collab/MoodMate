@@ -117,6 +117,22 @@ class SupportPagesTests(unittest.TestCase):
         ):
             self.assertNotIn(stale.encode("utf-8"), response.data)
 
+    def test_admin_can_add_school_and_register_lists_it(self):
+        admin_client, _ = self.client_as("admin")
+        school = "Тест сургуулийн №101"
+        response = admin_client.post("/admin", data={
+            "csrf_token": "test-csrf-token",
+            "action": "add_school",
+            "school": school,
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(school, db.schools())
+
+        anonymous = self.app.test_client()
+        register_response = anonymous.get("/register")
+        self.assertEqual(register_response.status_code, 200)
+        self.assertIn(school.encode("utf-8"), register_response.data)
+
     def test_student_advice_uses_correct_mascot_spelling(self):
         client, _ = self.client_as("s01")
         response = client.get("/student")
