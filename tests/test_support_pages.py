@@ -133,6 +133,27 @@ class SupportPagesTests(unittest.TestCase):
         self.assertEqual(register_response.status_code, 200)
         self.assertIn(school.encode("utf-8"), register_response.data)
 
+    def test_empty_school_psychologist_page_does_not_500(self):
+        school = "Шинэ хоосон сургууль"
+        db.add_school(school)
+        with db.connect() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO users "
+                "(user_id, username, password_hash, salt, role, school, active, created_at) "
+                "VALUES (?, ?, ?, ?, 'psychologist', ?, 1, ?)",
+                ("psych-test-empty", "psych-test-empty", "hash", "salt", school, "2026-12-23"),
+            )
+        client = self.app.test_client()
+        user = db.get_user("psych-test-empty")
+        with client.session_transaction() as state:
+            state["user"] = {
+                key: user.get(key)
+                for key in ("user_id", "username", "role", "student_id", "school", "class")
+            }
+            state["csrf_token"] = "test-csrf-token"
+        response = client.get("/psychologist")
+        self.assertEqual(response.status_code, 200)
+
     def test_student_advice_uses_correct_mascot_spelling(self):
         client, _ = self.client_as("s01")
         response = client.get("/student")

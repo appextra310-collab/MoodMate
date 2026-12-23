@@ -133,6 +133,11 @@ def reset_checkins(school: Optional[str] = None) -> None:
 
 def analyze(df: pd.DataFrame) -> pd.DataFrame:
     """Сурагч бүрийн хувийн суурь үзүүлэлт, өөрчлөлт, анхааруулгын түвшин."""
+    if df.empty:
+        return pd.DataFrame(columns=[
+            "student_id", "name", "grade", "school", "class", "group", "wants_talk",
+            "baseline_mean", "baseline_sd", "recent_mean", "z", "low_streak", "level", "reason",
+        ])
     ref = df["date"].max()
     cut = ref - pd.Timedelta(days=RECENT_DAYS - 1)
     rows = []
