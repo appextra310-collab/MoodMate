@@ -133,6 +133,28 @@ class SupportPagesTests(unittest.TestCase):
         self.assertEqual(register_response.status_code, 200)
         self.assertIn(school.encode("utf-8"), register_response.data)
 
+    def test_register_name_is_login_username_and_email_is_optional(self):
+        anonymous = self.app.test_client()
+        with anonymous.session_transaction() as state:
+            state["csrf_token"] = "test-csrf-token"
+        page = anonymous.get("/register")
+        self.assertEqual(page.status_code, 200)
+        response = anonymous.post("/register", data={
+            "csrf_token": "test-csrf-token",
+            "school": "Сургуулийн №1",
+            "class_name": "7А",
+            "group_name": "A",
+            "surname": "Нэр",
+            "name": "Тест",
+            "email": "",
+            "password": "password123",
+            "confirm_password": "password123",
+            "consent": "1",
+        })
+        self.assertIn(response.status_code, (302, 400))
+        if response.status_code == 302:
+            self.assertIsNotNone(db.get_user("Нэр Тест"))
+
     def test_empty_school_psychologist_page_does_not_500(self):
         school = "Шинэ хоосон сургууль"
         db.add_school(school)

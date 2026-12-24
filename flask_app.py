@@ -361,11 +361,11 @@ def register():
         email = form["email"].lower()
         if db.recent_actions("register", client_ip(), 60) >= REGISTER_LIMIT_PER_HOUR:
             error = "Энэ төхөөрөмжөөс хэт олон бүртгэл үүсгэсэн байна. Түр хүлээгээд дахин оролдоно уу."
-        elif not all(form[k] for k in ("school", "class_name", "group_name", "surname", "name", "email")):
+        elif not all(form[k] for k in ("school", "class_name", "group_name", "surname", "name")):
             error = "Бүх талбарыг бөглөнө үү."
         elif form["school"] not in schools:
             error = "Сургуулийн нэрийг жагсаалтаас сонгоно уу."
-        elif not EMAIL_RE.match(email) or len(email) > 254:
+        elif email and (not EMAIL_RE.match(email) or len(email) > 254):
             error = "И-мэйл хаяг буруу байна."
         elif len(password) < 8:
             error = "Нууц үг дор хаяж 8 тэмдэгт байх ёстой."
@@ -374,15 +374,21 @@ def register():
         elif not form["consent"]:
             error = "Мэдээллийн ашиглалтыг зөвшөөрнө үү."
         else:
+            base_username = f"{form['surname']} {form['name']}".strip()
+            username = base_username
+            suffix = 2
+            while db.get_user(username):
+                username = f"{base_username} {suffix}"
+                suffix += 1
             try:
-                user = db.create_user(email, password, "student", school=form["school"], student={
+                user = db.create_user(username, password, "student", school=form["school"], student={
                     "name": f"{form['surname']} {form['name']}"[:120],
                     "class": form["class_name"].upper()[:10], "group": form["group_name"].upper()[:10],
                 })
             except ValueError as exc:
-                error = "Энэ и-мэйлээр бүртгэл аль хэдийн үүссэн байна." if "аль хэдийн" in str(exc) else str(exc)
+                error = str(exc)
             else:
-                db.audit(email, "register", f"{form['school']} {form['class_name'].upper()}", client_ip())
+                db.audit(email or username, "register", f"{form['school']} {form['class_name'].upper()}", client_ip())
                 session.clear()
                 session["user"] = {k: user.get(k) for k in ("user_id", "username", "role", "student_id", "school", "class")}
                 session.permanent = True
