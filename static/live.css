@@ -509,6 +509,10 @@ html[data-theme="dark"] :focus-visible { outline:3px solid #B6AAFF; outline-offs
 .consultation-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
 .availability-card { margin-bottom:16px; }
 .psychologist-request-summary { margin-bottom:16px; }
+.consultation-main { display:flex; flex-direction:column; }
+.psychologist-request-summary { order:0; }
+.psychologist-requests-list { order:1; }
+.availability-card { order:2; }
 .appointment-request-count { display:inline-grid; min-width:26px; height:26px; place-items:center; margin-left:6px; border-radius:999px; background:#E5536B; color:#fff; font-size:.78rem; vertical-align:middle; }
 .psychologist-requests-list { margin-top:16px; }
 .availability-form { display:grid; grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) auto; gap:10px; align-items:end; }

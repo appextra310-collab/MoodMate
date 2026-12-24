@@ -46,7 +46,7 @@
       {{ link("sleep", "sleep", "Нойр", primary=True) }}
       {{ link("help_page", "help", "Тусламж") }}
       {{ link("student_chat", "chat", "Чат", badge=chat_unread, primary=True) }}
-      {{ link("appointments", "calendar", "Зөвлөгөө", badge=appointment_request_count) }}
+      {{ link("appointments", "calendar", "Зөвлөгөө", "", badge=appointment_request_count) }}
       {{ link("avatar", "shirt", "Мүүди хувцаслах") }}
     {% elif role == "psychologist" %}
       {{ link("psychologist", "dashboard", "Самбар", primary=True) }}
