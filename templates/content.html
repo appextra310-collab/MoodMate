@@ -45,7 +45,7 @@
 <div class="ce-grid">
   <section class="rc-card ce-new" id="ct-new">
     <h2><svg class="ic" aria-hidden="true"><use href="#i-pen"></use></svg>Шинэ агуулга</h2>
-    <form method="post" enctype="multipart/form-data" class="ce-form" data-preview-target="ce-preview" novalidate>
+    <form method="post" enctype="multipart/form-data" class="ce-form" data-preview-target="ce-preview">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
       {{ editor(form if not form.id else {}, errors if not form.id else {}, "new", True) }}
     </form>
@@ -91,7 +91,7 @@
       <form method="post" onsubmit="return confirm('«{{ it.title }}»-г устгах уу? Буцааж сэргээх боломжгүй.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="content_id" value="{{ it.id }}">
         <button type="submit" class="ce-del-btn" aria-label="Устгах"><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg><span>Устгах</span></button></form>
     </div>
-    <form method="post" enctype="multipart/form-data" class="ce-form ce-edit" id="ct-edit-{{ it.id }}" novalidate{{ "" if editing else " hidden" }}>
+    <form method="post" enctype="multipart/form-data" class="ce-form ce-edit" id="ct-edit-{{ it.id }}"{{ "" if editing else " hidden" }}>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="update"><input type="hidden" name="content_id" value="{{ it.id }}">
       {{ editor(form if editing else it, errors if editing else {}, "ct" ~ it.id, False) }}
     </form>
