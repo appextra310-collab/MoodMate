@@ -22,9 +22,12 @@
     "Амьсгалаа түгжээрэй",
     "Амаараа амьсгалаа зөөлөн үлээж гаргаарай"
   ];
-  const mascotFigure = mudi.querySelector("img, svg");
+  const mascotFigure = mudi.querySelector(".mm-mascot") || mudi.querySelector("img, svg");
   function setMascotScale(scale) {
-    if (mascotFigure) mascotFigure.style.transform = "scale(" + scale + ")";
+    if (!mascotFigure) return;
+    mascotFigure.classList.remove("mm-float");
+    mascotFigure.style.animation = "none";
+    mascotFigure.style.transform = "scale(" + scale + ")";
   }
   start.addEventListener("click", async () => {
     start.disabled = true;

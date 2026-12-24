@@ -137,7 +137,6 @@ button.secondary { background:#EDEAF6; color:#4B4870; }
 .feeling-detail .talk-form input[type=checkbox]{width:20px;height:20px}
 .table-scroll{overflow-x:auto;border-radius:12px}
 .breathing-mascot .mm-mascot{width:190px;height:190px}
-html body .breathing-mascot .mm-mascot{animation:none!important;transform:none!important}
 html[data-theme="dark"] .chart-card,html[data-theme="dark"] .student-detail,html[data-theme="dark"] .admin-card,
 html[data-theme="dark"] .thread,html[data-theme="dark"] .thread-others,html[data-theme="dark"] .chat-shell,
 html[data-theme="dark"] .role-filter a{background:var(--surface);border-color:var(--line);color:var(--ink)}
