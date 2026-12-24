@@ -187,7 +187,16 @@ def inject_chat_unread():
                                                 roles=RESET_ROLES[user["role"]]))
     except Exception:
         resets_open = 0
-    return {"chat_unread": count, "reset_count": resets_open}
+    appointment_requests_open = 0
+    if user and user["role"] == "psychologist":
+        try:
+            appointment_requests_open = sum(
+                1 for item in db.school_appointments(user["school"]) if item["status"] == "pending"
+            )
+        except Exception:
+            appointment_requests_open = 0
+    return {"chat_unread": count, "reset_count": resets_open,
+            "appointment_request_count": appointment_requests_open}
 
 
 def sprite_url(name: str) -> str:

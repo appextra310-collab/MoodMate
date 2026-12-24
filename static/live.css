@@ -508,6 +508,9 @@ html[data-theme="dark"] :focus-visible { outline:3px solid #B6AAFF; outline-offs
 .trusted-contact-form input { min-width:0; }
 .consultation-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
 .availability-card { margin-bottom:16px; }
+.psychologist-request-summary { margin-bottom:16px; }
+.appointment-request-count { display:inline-grid; min-width:26px; height:26px; place-items:center; margin-left:6px; border-radius:999px; background:#E5536B; color:#fff; font-size:.78rem; vertical-align:middle; }
+.psychologist-requests-list { margin-top:16px; }
 .availability-form { display:grid; grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) auto; gap:10px; align-items:end; }
 .availability-form label { display:grid; gap:6px; margin:0; font-weight:900; }
 .availability-form input,.availability-form select { margin:0; }

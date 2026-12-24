@@ -8,6 +8,11 @@
 </section>
 <div class="consultation-layout">
   <section class="consultation-main">
+    <div class="consultation-card psychologist-request-summary">
+      <div class="section-heading">
+        <div><small class="step-kicker">УУЛЗАЛТЫН ХҮСЭЛТ</small><h2>Ирсэн хүсэлтүүд <span class="appointment-request-count">{{ appointments|selectattr("status", "equalto", "pending")|list|length }}</span></h2></div>
+      </div>
+    </div>
     <section class="consultation-card availability-card">
       <div class="section-heading"><div><small class="step-kicker">МИНИЙ ХУВААРЬ</small><h2>Зөвлөгөө өгөх хуваарь нэмэх</h2></div></div>
       <form method="post" class="availability-form">
@@ -58,7 +63,7 @@
       <p class="muted-copy">Одоогоор ирээдүйн зөвлөгөө өгөх цаг нэмээгүй байна.</p>
       {% endif %}
     </section>
-    <div class="consultation-card">
+    <div class="consultation-card psychologist-requests-list">
       <div class="section-heading"><div><small class="step-kicker">УУЛЗАЛТЫН ХҮСЭЛТ</small><h2>Өдөр, цагийн жагсаалт</h2></div></div>
       {% if appointments %}
       <div class="my-appointments">
