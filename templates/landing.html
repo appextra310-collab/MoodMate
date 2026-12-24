@@ -60,7 +60,14 @@
   <div class="landing-section-head"><div><small>СЭТГЭЛ ЗҮЙЧИЙН НИЙТЭЛСЭН ЗӨВЛӨМЖ</small><h2>Өнөөдрийн зөвлөмж</h2></div></div>
   <div class="landing-card-grid">
     {% for t in tips %}
-    <article class="landing-content-card"><span>{{ t.kind }}</span><h3>{{ t.title }}</h3><p>{{ t.body }}</p>{% if t.attachment_url %}<a href="{{ t.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>{% elif t.attachment_path %}<a href="{{ url_for('content_attachment', content_id=t.id) }}">Файл татах</a>{% endif %}</article>
+    <article class="landing-content-card content-feed-post"><span>{{ t.kind }}</span><h3>{{ t.title }}</h3>{% if t.body %}<p>{{ t.body }}</p>{% endif %}
+      {% if t.attachment_url %}<a href="{{ t.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>
+      {% elif t.attachment_path %}
+        {% if t.attachment_kind == "image" %}<img class="content-feed-media" src="{{ url_for('content_attachment', content_id=t.id) }}" alt="{{ t.attachment_name or t.title }}">
+        {% elif t.attachment_kind == "video" %}<video class="content-feed-media" src="{{ url_for('content_attachment', content_id=t.id) }}" controls preload="metadata"></video>
+        {% else %}<a href="{{ url_for('content_attachment', content_id=t.id) }}">{{ t.attachment_name or "Файл татах" }}</a>{% endif %}
+      {% endif %}
+    </article>
     {% endfor %}
   </div>
 </section>

@@ -618,6 +618,9 @@ def content_attachment(content_id):
     relative = Path(item["attachment_path"])
     if relative.is_absolute() or ".." in relative.parts:
         abort(404)
+    kind = db.attachment_kind(item.get("attachment_name") or "")
+    if kind in ("image", "video"):
+        return send_from_directory(directory, str(relative), as_attachment=False)
     return send_from_directory(directory, str(relative), as_attachment=True,
                                download_name=item.get("attachment_name") or relative.name)
 

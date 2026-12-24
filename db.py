@@ -538,18 +538,37 @@ def list_content(school: str, published_only: bool = False, audiences: Optional[
         q += " AND audience IN (%s)" % ",".join("?" * len(aud))
         args += aud
     with connect() as conn:
-        return [dict(r) for r in conn.execute(q + " ORDER BY updated_at DESC, id DESC", args).fetchall()]
+        items = [dict(r) for r in conn.execute(q + " ORDER BY updated_at DESC, id DESC", args).fetchall()]
+    for item in items:
+        item["attachment_kind"] = _attachment_kind(item.get("attachment_name") or "")
+    return items
+
+
+def _attachment_kind(name: str) -> str:
+    ext = Path(name).suffix.lower()
+    if ext in {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg"}:
+        return "image"
+    if ext in {".mp4", ".webm", ".mov", ".m4v", ".ogg"}:
+        return "video"
+    return ""
+
+
+def attachment_kind(name: str) -> str:
+    return _attachment_kind(name)
 
 
 def public_content(audience: str, limit: int = 6) -> list[dict]:
     """Нийтэд нээлттэй хуудсанд: бүх сургуулийн нийтэлсэн агуулга, ижил гарчиг+агуулгыг нэг удаа."""
     with connect() as conn:
-        rows = conn.execute("SELECT id, kind, title, body, attachment_url, attachment_name, attachment_path, attachment_size,"
-                            " MAX(updated_at) AS updated_at FROM content"
-                            " WHERE status = 'published' AND audience = ? GROUP BY id, kind, title, body,"
+        rows = conn.execute("SELECT kind, title, body, attachment_url, attachment_name, attachment_path, attachment_size,"
+                            " MAX(id) AS id, MAX(updated_at) AS updated_at FROM content"
+                            " WHERE status = 'published' AND audience = ? GROUP BY kind, title, body,"
                             " attachment_url, attachment_name, attachment_path, attachment_size"
                             " ORDER BY updated_at DESC LIMIT ?", (audience, limit)).fetchall()
-        return [dict(r) for r in rows]
+        items = [dict(r) for r in rows]
+    for item in items:
+        item["attachment_kind"] = _attachment_kind(item.get("attachment_name") or "")
+    return items
 
 
 def get_content(content_id: int) -> Optional[dict]:

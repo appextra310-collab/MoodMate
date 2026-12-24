@@ -777,6 +777,10 @@ label.ce-field{position:relative}
 .ce-attachment-fields small{color:#817B9C;font-size:.78rem;font-weight:700}
 .ce-attachment{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .ce-attachment a{display:inline-flex;padding:7px 10px;border-radius:999px;background:#F1EEFF;color:#5948C7;text-decoration:none;font-weight:900}
+.content-feed-post{overflow:hidden}
+.content-feed-media{display:block;width:100%;max-height:520px;margin:14px 0 2px;border-radius:18px;object-fit:cover;background:#ECEAF4}
+.tips-list .content-feed-media{max-height:420px}
+@media(max-width:600px){.content-feed-media{max-height:360px;border-radius:14px}}
 @media(max-width:860px){.ce-attachment-fields{grid-template-columns:1fr}}
 html[data-theme="dark"] .ce-attachment-fields input{background:#1F1C33!important;border-color:#3E3962!important;color:#F1EEFF!important}
 html[data-theme="dark"] .ce-attachment a{background:#373160;color:#D8D1FF}

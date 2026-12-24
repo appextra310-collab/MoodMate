@@ -96,7 +96,16 @@
   <h2>Өнөөдрийн зөвлөмж</h2>
   <div class="tips-list">
   {% for it in published %}
-    <article class="tip"><span class="ct-kind">{{ it.kind }}</span><h3>{{ it.title }}</h3><p>{{ it.body }}</p>{% if it.attachment_url %}<a href="{{ it.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>{% elif it.attachment_path %}<a href="{{ url_for('content_attachment', content_id=it.id) }}">Файл татах</a>{% endif %}</article>
+    <article class="tip content-feed-post">
+      <span class="ct-kind">{{ it.kind }}</span><h3>{{ it.title }}</h3>
+      {% if it.body %}<p>{{ it.body }}</p>{% endif %}
+      {% if it.attachment_url %}<a href="{{ it.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>
+      {% elif it.attachment_path %}
+        {% if it.attachment_kind == "image" %}<img class="content-feed-media" src="{{ url_for('content_attachment', content_id=it.id) }}" alt="{{ it.attachment_name or it.title }}">
+        {% elif it.attachment_kind == "video" %}<video class="content-feed-media" src="{{ url_for('content_attachment', content_id=it.id) }}" controls preload="metadata"></video>
+        {% else %}<a href="{{ url_for('content_attachment', content_id=it.id) }}">{{ it.attachment_name or "Файл татах" }}</a>{% endif %}
+      {% endif %}
+    </article>
   {% endfor %}
   </div>
 </section>
