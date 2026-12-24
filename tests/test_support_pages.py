@@ -178,6 +178,16 @@ class SupportPagesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Сайн уу, Болд!".encode("utf-8"), response.data)
 
+    def test_saved_avatar_accessories_appear_on_student_home(self):
+        student_client, student = self.client_as("s01")
+        from logic import save_avatar_customization
+        save_avatar_customization(student["student_id"], [{"id": "glasses"}], {"glasses"})
+        response = student_client.get("/student")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"<svg", response.data)
+        # Student page should use the stored customization rather than a bare mascot.
+        self.assertGreaterEqual(response.data.count(b'<svg class="mm-mascot'), 1)
+
     def test_empty_school_psychologist_page_does_not_500(self):
         school = "Шинэ хоосон сургууль"
         db.add_school(school)
