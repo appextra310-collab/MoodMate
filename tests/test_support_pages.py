@@ -146,6 +146,7 @@ class SupportPagesTests(unittest.TestCase):
             "group_name": "A",
             "surname": "Нэр",
             "name": "Тест",
+            "username": "NerTest",
             "email": "",
             "password": "password123",
             "confirm_password": "password123",
@@ -153,7 +154,7 @@ class SupportPagesTests(unittest.TestCase):
         })
         self.assertIn(response.status_code, (302, 400))
         if response.status_code == 302:
-            self.assertIsNotNone(db.get_user("Нэр Тест"))
+            self.assertIsNotNone(db.get_user("NerTest"))
 
     def test_empty_school_psychologist_page_does_not_500(self):
         school = "Шинэ хоосон сургууль"

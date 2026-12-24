@@ -28,6 +28,9 @@
       <label>Нэр
         <input name="name" required maxlength="60" autocomplete="given-name" placeholder="Нэр" value="{{ form.name or '' }}">
       </label>
+      <label>Нэвтрэх нэр <small>Англи латин үсэг, тоо, . _ @ + -</small>
+        <input name="username" required minlength="2" maxlength="64" pattern="[A-Za-z0-9._@+-]{2,64}" autocapitalize="none" autocomplete="username" placeholder="Жишээ: BatBold" value="{{ form.username or '' }}">
+      </label>
       <label>И-мэйл <small>(заавал биш)</small>
         <input name="email" type="email" maxlength="254" autocomplete="email" autocapitalize="none" placeholder="name@example.com" value="{{ form.email or '' }}">
       </label>
