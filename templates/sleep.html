@@ -90,19 +90,46 @@
 
 <script>
   (function () {
+    Array.prototype.forEach.call(document.querySelectorAll(".flash"), function (flash) {
+      if (flash.textContent.indexOf("Нойрны тэмдэглэл хадгалагдлаа.") !== -1) {
+        var toast = document.createElement("div");
+        toast.className = "sleep-success-toast";
+        toast.innerHTML = '<span aria-hidden="true">✓</span><div><strong>Хадгалагдлаа</strong><p>Нойрны тэмдэглэл амжилттай шинэчлэгдлээ.</p></div>';
+        document.body.appendChild(toast);
+        flash.remove();
+        setTimeout(function () { toast.classList.add("show"); }, 20);
+        setTimeout(function () { toast.classList.remove("show"); setTimeout(function () { toast.remove(); }, 250); }, 3200);
+      }
+    });
     var form = document.getElementById("sleep-form");
     if (form) {
       form.addEventListener("submit", function (event) {
         if (!form.reportValidity()) return;
-        if (!window.confirm("Нойрны тэмдэглэлээ хадгалах уу?")) event.preventDefault();
+        event.preventDefault();
+        if (document.querySelector(".sleep-confirm-modal")) return;
+        var modal = document.createElement("div");
+        modal.className = "sleep-confirm-modal";
+        modal.innerHTML =
+          '<div class="sleep-confirm-backdrop"></div>' +
+          '<section class="sleep-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="sleep-confirm-title">' +
+            '<div class="sleep-confirm-icon" aria-hidden="true">🌙</div>' +
+            '<h2 id="sleep-confirm-title">Нойрны тэмдэглэлээ хадгалах уу?</h2>' +
+            '<p>Өнгөрсөн шөнийн унтах мэдээлэл хадгалагдана.</p>' +
+            '<div class="sleep-confirm-actions">' +
+              '<button type="button" class="sleep-confirm-cancel">Үгүй</button>' +
+              '<button type="button" class="sleep-confirm-save">Хадгалах</button>' +
+            '</div>' +
+          '</section>';
+        document.body.appendChild(modal);
+        var cancel = modal.querySelector(".sleep-confirm-cancel");
+        var save = modal.querySelector(".sleep-confirm-save");
+        function close() { modal.remove(); }
+        cancel.addEventListener("click", close);
+        modal.querySelector(".sleep-confirm-backdrop").addEventListener("click", close);
+        save.addEventListener("click", function () { modal.remove(); form.submit(); });
+        cancel.focus();
       });
     }
-    Array.prototype.forEach.call(document.querySelectorAll(".flash"), function (flash) {
-      if (flash.textContent.indexOf("Нойрны тэмдэглэл хадгалагдлаа.") !== -1) {
-        window.alert("Нойрны тэмдэглэл хадгалагдлаа.");
-        flash.remove();
-      }
-    });
     var bedtime = document.getElementById("bedtime");
     var wakeTime = document.getElementById("wake-time");
     var duration = document.getElementById("sleep-duration");
