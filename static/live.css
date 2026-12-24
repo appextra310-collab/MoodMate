@@ -236,7 +236,8 @@ button.feeling-card { color:var(--ink); }
 .breathing-layout { position:relative; z-index:1; isolation:isolate; display:grid; grid-template-columns:minmax(220px,42%) 1fr; align-items:center; min-height:420px; border:1px solid #E5E1F7; border-radius:28px; background:linear-gradient(145deg,#F6F1FF,#FFF8ED); overflow:hidden; }
 .confirmation:has(.breathing-layout) { position:relative; z-index:1; isolation:isolate; overflow:hidden; }
 .breathing-layout > * { min-width:0; }
-.breathing-mascot { display:grid; place-items:center; min-height:420px; overflow:hidden; background:rgba(255,255,255,.55); }
+.breathing-mascot { width:100%; max-width:100%; position:relative; display:grid; place-items:center; min-height:420px; overflow:hidden; background:rgba(255,255,255,.55); }
+.breathing-mascot .mm-mascot { width:240px; max-width:85%; animation:none !important; transform:none !important; transform-origin:center; }
 .breathing-mascot img,.breathing-mascot svg { width:240px; height:240px; transform-origin:center; transition:transform 1s ease-in-out; }
 .breathing-copy { position:relative; z-index:2; min-width:0; padding:32px; }
 .breathing-kicker { color:#7668D7; font-size:.78rem; font-weight:900; letter-spacing:.12em; }
@@ -304,7 +305,8 @@ button.feeling-card { color:var(--ink); }
   .journal-layout { grid-template-columns:1fr; }
   .breathing-layout { grid-template-columns:1fr; }
   .breathing-layout { align-items:stretch; overflow:hidden; }
-  .breathing-mascot { min-height:280px; border-bottom:1px solid rgba(118,104,215,.12); }
+  .breathing-mascot { width:100%; max-width:100%; min-height:280px; border-bottom:1px solid rgba(118,104,215,.12); }
+  .breathing-mascot .mm-mascot { width:200px; max-width:78%; }
   .breathing-mascot img,.breathing-mascot svg { width:200px; height:200px; }
   .breathing-copy { padding:22px; text-align:center; }
   .breathing-countdown { margin:14px auto; }
