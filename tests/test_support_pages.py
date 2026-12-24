@@ -156,6 +156,28 @@ class SupportPagesTests(unittest.TestCase):
         if response.status_code == 302:
             self.assertIsNotNone(db.get_user("NerTest"))
 
+    def test_new_student_without_checkins_is_greeted_by_given_name(self):
+        with db.connect() as conn:
+            conn.execute(
+                'INSERT OR IGNORE INTO students (student_id, name, grade, school, class, "group") '
+                'VALUES (?, ?, ?, ?, ?, ?)',
+                (99964, "Бат Болд", 7, "Сургуулийн №1", "7А", "A"),
+            )
+            conn.execute(
+                "INSERT OR IGNORE INTO users "
+                "(user_id, username, password_hash, salt, role, student_id, school, active, created_at) "
+                "VALUES (?, ?, ?, ?, 'student', ?, ?, 1, ?)",
+                ("student-no-checkins", "student-no-checkins", "hash", "salt", 99964, "Сургуулийн №1", "2026-12-24"),
+            )
+        client = self.app.test_client()
+        user = db.get_user("student-no-checkins")
+        with client.session_transaction() as state:
+            state["user"] = {key: user.get(key) for key in ("user_id", "username", "role", "student_id", "school", "class")}
+            state["csrf_token"] = "test-csrf-token"
+        response = client.get("/student")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Сайн уу, Болд!".encode("utf-8"), response.data)
+
     def test_empty_school_psychologist_page_does_not_500(self):
         school = "Шинэ хоосон сургууль"
         db.add_school(school)

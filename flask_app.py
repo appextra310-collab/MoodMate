@@ -751,7 +751,9 @@ def student():
     student_id = int(user["student_id"])
     df = load_data()
     mine = df[df["student_id"] == student_id].sort_values("date")
-    name = mine["name"].iloc[0] if len(mine) else f"Сурагч {student_id}"
+    roster = db.roster()
+    roster_rows = roster[roster["student_id"] == student_id]
+    name = str(roster_rows["name"].iloc[0]) if len(roster_rows) else f"Сурагч {student_id}"
     display_name = name.strip().split()[-1] if name.strip() else f"Сурагч {student_id}"
     name = display_name
     checkin_days = count_checkin_days(student_id)
