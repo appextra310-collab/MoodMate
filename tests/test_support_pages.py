@@ -290,6 +290,7 @@ class SupportPagesTests(unittest.TestCase):
         client, _ = self.client_as("p1")
         response = client.get("/appointments")
         self.assertEqual(response.status_code, 200)
+        self.assertIn(b'href="/appointments"', response.data)
         self.assertIn("Одоогоор уулзах хүсэлт ирээгүй байна.".encode("utf-8"), response.data)
         self.assertNotIn("Итгэлтэй холбоо барих хүмүүс".encode("utf-8"), response.data)
 
@@ -354,6 +355,11 @@ class SupportPagesTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         appointment = db.student_appointments(student["student_id"])[0]
         self.assertEqual(appointment["status"], "pending")
+
+        pending_page = psychologist_client.get("/appointments")
+        self.assertEqual(pending_page.status_code, 200)
+        self.assertIn("Зөвлөгөө".encode("utf-8"), pending_page.data)
+        self.assertIn(b"nav-badge", pending_page.data)
 
         response = psychologist_client.post("/appointments", data={
             "csrf_token": "test-csrf-token",

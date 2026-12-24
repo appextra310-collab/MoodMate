@@ -50,7 +50,7 @@
       {{ link("avatar", "shirt", "Мүүди хувцаслах") }}
     {% elif role == "psychologist" %}
       {{ link("psychologist", "dashboard", "Самбар", primary=True) }}
-      {{ link("appointments", "calendar", "Зөвлөгөө") }}
+      {{ link("appointments", "calendar", "Зөвлөгөө", "", badge=appointment_request_count) }}
       {{ link("psychologist_chats", "chat", "Чат", badge=chat_unread, active=("psychologist_chat",), primary=True) }}
       {{ link("algorithm", "check", "Алгоритм", primary=True) }}
       {{ link("content", "journal", "Агуулга") }}
