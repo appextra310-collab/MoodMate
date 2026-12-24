@@ -236,9 +236,9 @@ button.feeling-card { color:var(--ink); }
 .breathing-layout { position:relative; z-index:1; isolation:isolate; display:grid; grid-template-columns:minmax(220px,42%) 1fr; align-items:center; min-height:420px; border:1px solid #E5E1F7; border-radius:28px; background:linear-gradient(145deg,#F6F1FF,#FFF8ED); overflow:hidden; }
 .confirmation:has(.breathing-layout) { position:relative; z-index:1; isolation:isolate; overflow:hidden; }
 .breathing-layout > * { min-width:0; }
-.breathing-mascot { display:grid; place-items:center; min-height:420px; transition:transform 1s ease-in-out; background:rgba(255,255,255,.55); }
-.breathing-mascot img { width:240px; height:240px; }
-.breathing-copy { padding:32px; }
+.breathing-mascot { display:grid; place-items:center; min-height:420px; overflow:hidden; background:rgba(255,255,255,.55); }
+.breathing-mascot img,.breathing-mascot svg { width:240px; height:240px; transform-origin:center; transition:transform 1s ease-in-out; }
+.breathing-copy { position:relative; z-index:2; min-width:0; padding:32px; }
 .breathing-kicker { color:#7668D7; font-size:.78rem; font-weight:900; letter-spacing:.12em; }
 .breathing-countdown { display:grid; place-items:center; width:104px; height:104px; margin:14px 0; border-radius:50%; background:#7668D7; color:#fff; font-size:3rem; font-weight:900; box-shadow:0 12px 28px #7668D735; }
 .week-mood { margin:28px 0 8px; padding:18px; border:1px solid #E5E1F7; border-radius:24px; background:#fff; }
@@ -303,8 +303,9 @@ button.feeling-card { color:var(--ink); }
   .privacy-grid { grid-template-columns:1fr; }
   .journal-layout { grid-template-columns:1fr; }
   .breathing-layout { grid-template-columns:1fr; }
-  .breathing-mascot { min-height:280px; }
-  .breathing-mascot img { width:200px; height:200px; }
+  .breathing-layout { align-items:stretch; overflow:hidden; }
+  .breathing-mascot { min-height:280px; border-bottom:1px solid rgba(118,104,215,.12); }
+  .breathing-mascot img,.breathing-mascot svg { width:200px; height:200px; }
   .breathing-copy { padding:22px; text-align:center; }
   .breathing-countdown { margin:14px auto; }
   .week-mood-grid { grid-template-columns:repeat(4,minmax(68px,1fr)); }

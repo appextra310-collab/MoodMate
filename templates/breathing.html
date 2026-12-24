@@ -22,20 +22,24 @@
     "Амьсгалаа түгжээрэй",
     "Амаараа амьсгалаа зөөлөн үлээж гаргаарай"
   ];
+  const mascotFigure = mudi.querySelector("img, svg");
+  function setMascotScale(scale) {
+    if (mascotFigure) mascotFigure.style.transform = "scale(" + scale + ")";
+  }
   start.addEventListener("click", async () => {
     start.disabled = true;
     for (let round = 1; round <= 4; round++) {
       for (const text of PHASES) {
         phase.textContent = text;
         note.textContent = `Давталт ${round}/4`;
-        mudi.style.transform = text === PHASES[2] ? "scale(1)" : "scale(1.12)";
+        setMascotScale(text === PHASES[2] ? 1 : 1.12);
         for (let c = 4; c >= 1; c--) { count.textContent = c; await new Promise((r) => setTimeout(r, 1000)); }
       }
     }
     phase.textContent = "Дасгал дууслаа";
     count.textContent = "✓";
     note.textContent = "Сайн байна. Хэрэгтэй үедээ дахин давтаарай.";
-    mudi.style.transform = "scale(1)";
+    setMascotScale(1);
     start.disabled = false;
     start.textContent = "Дахин эхлүүлэх";
   });
