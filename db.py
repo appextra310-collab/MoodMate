@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS users (
     student_id INTEGER REFERENCES students(student_id),
     school TEXT,
     class TEXT,
+    "group" TEXT,
     active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
 );
@@ -207,6 +208,8 @@ def _add_columns(conn: sqlite3.Connection) -> None:
     for name, kind in USER_EXTRA_COLUMNS.items():
         if name not in have:
             conn.execute(f"ALTER TABLE users ADD COLUMN {name} {kind}")
+    if "group" not in have:
+        conn.execute('ALTER TABLE users ADD COLUMN "group" TEXT')
     have = {r[1] for r in conn.execute("PRAGMA table_info(content)").fetchall()}
     if have and "audience" not in have:
         conn.execute("ALTER TABLE content ADD COLUMN audience TEXT NOT NULL DEFAULT 'all'")
@@ -538,8 +541,8 @@ def set_active(user_id: str, active: bool) -> None:
 def list_teachers(school: str) -> list[dict]:
     with connect() as conn:
         rows = conn.execute(
-            "SELECT user_id, username, school, class, active, must_change, created_at FROM users"
-            " WHERE role = 'teacher' AND school = ? ORDER BY class, username", (school,)).fetchall()
+            'SELECT user_id, username, school, class, "group", active, must_change, created_at FROM users'
+            " WHERE role = 'teacher' AND school = ? ORDER BY class, \"group\", username", (school,)).fetchall()
     return [dict(r) for r in rows]
 
 
@@ -636,6 +639,11 @@ def set_assignment(user_id: str, school: Optional[str], klass: Optional[str]) ->
             raise ValueError("Багшийн ангийг оруулна уу.")
         conn.execute("UPDATE users SET school = ?, class = ? WHERE user_id = ?",
                      (school, klass if role[0] == "teacher" else None, user_id))
+
+
+def set_teacher_group(user_id: str, group: str) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE users SET \"group\" = ? WHERE user_id = ?", (group, user_id))
 
 
 # ------------------------------------------------------------------ нэвтрэх оролдлого

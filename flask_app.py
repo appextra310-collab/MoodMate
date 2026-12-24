@@ -639,6 +639,7 @@ def content_attachment(content_id):
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._@+-]{2,64}$")
 ROLE_LABELS = {"student": "Сурагч", "psychologist": "Сэтгэл зүйч", "teacher": "Багш", "admin": "Админ"}
+TEACHER_GROUPS = ("А", "Б", "В", "Г", "Д", "Е", "Ё")
 
 
 @app.route("/account", methods=["GET", "POST"])
@@ -1399,15 +1400,21 @@ def teachers():
         action = request.form.get("action", "")
         try:
             if action == "create":
-                form = {"username": (request.form.get("username") or "").strip(), "class": request.form.get("class") or ""}
+                form = {"username": (request.form.get("username") or "").strip(),
+                        "class": request.form.get("class") or "",
+                        "group": request.form.get("group") or ""}
                 if not USERNAME_RE.match(form["username"]):
                     raise ValueError("Нэвтрэх нэр 2–64 тэмдэгт: латин үсэг, тоо болон . _ @ + - байна.")
                 if form["class"] not in classes:
                     raise ValueError("Ангиа жагсаалтаас сонгоно уу.")
+                if form["group"] not in TEACHER_GROUPS:
+                    raise ValueError("Бүлгийг сонгоно уу.")
                 password = db.temp_password()
                 new = db.create_user(form["username"], password, "teacher", school=school, klass=form["class"])
+                conn_group = form["group"]
+                db.set_teacher_group(new["user_id"], conn_group)
                 db.set_must_change(new["user_id"], True)
-                log("teacher_create", f"{new['username']} ({form['class']})")
+                log("teacher_create", f"{new['username']} ({form['class']} {form['group']})")
                 issued = {"username": new["username"], "password": password, "new": True}
                 form = {}
             elif action == "password":
@@ -1425,11 +1432,15 @@ def teachers():
             elif action == "class":
                 target = _own_teacher(user, request.form.get("user_id"))
                 klass = request.form.get("class") or ""
+                group = request.form.get("group") or ""
                 if klass not in classes:
                     raise ValueError("Ангиа жагсаалтаас сонгоно уу.")
+                if group not in TEACHER_GROUPS:
+                    raise ValueError("Бүлгийг сонгоно уу.")
                 db.set_assignment(target["user_id"], school, klass)
-                log("teacher_class", f"{target['username']} → {klass}")
-                flash(f"{target['username']}: {klass} анги хариуцна.")
+                db.set_teacher_group(target["user_id"], group)
+                log("teacher_class", f"{target['username']} → {klass} {group}")
+                flash(f"{target['username']}: {klass} анги {group} бүлэг хариуцна.")
             else:
                 raise ValueError("Үйлдэл буруу байна.")
         except ValueError as error:
@@ -1437,7 +1448,7 @@ def teachers():
         if not issued:
             return redirect(url_for("teachers"))
     return render_template("teachers.html", teachers=db.list_teachers(school), classes=classes,
-                           issued=issued, form=form)
+                           groups=TEACHER_GROUPS, issued=issued, form=form)
 
 
 @app.route("/admin", methods=["GET", "POST"])

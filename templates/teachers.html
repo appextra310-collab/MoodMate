@@ -21,6 +21,7 @@
     <label>Нэвтрэх нэр<input name="username" required maxlength="64" pattern="[A-Za-z0-9._@+\-]{2,64}" autocomplete="off" autocapitalize="none" placeholder="жишээ нь: bat.bagsh" value="{{ form.username or '' }}"></label>
     <p class="hint">2–64 тэмдэгт: латин үсэг, тоо болон . _ @ + -</p>
     <label>Хариуцах анги<select name="class" required><option value="">Сонгох…</option>{% for c in classes %}<option{{ " selected" if form.get("class") == c }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Хариуцах бүлэг<select name="group" required><option value="">Сонгох…</option>{% for g in groups %}<option{{ " selected" if form.get("group") == g }}>{{ g }}</option>{% endfor %}</select></label>
     <button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span>Эрх нээх</span></button>
   </form>
 </section>
@@ -31,12 +32,13 @@
   <article class="rs-item tc-item{{ ' tc-off' if not t.active }}">
     <div class="rs-who">
       <strong>{{ t.username }}</strong>
-      <small>{{ t["class"] }} анги</small>
+      <small>{{ t["class"] }} анги{% if t.get("group") %} · {{ t["group"] }} бүлэг{% endif %}</small>
       <span class="tc-st {{ 'off' if not t.active else ('wait' if t.must_change else 'on') }}">{{ "Эрх хаалттай" if not t.active else ("Анх нэвтрээгүй" if t.must_change else "Идэвхтэй") }}</span>
     </div>
     <div class="rs-act">
       <form method="post" class="tc-class"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ t.user_id }}"><input type="hidden" name="action" value="class">
-        <select name="class" aria-label="{{ t.username }}-ийн анги" onchange="this.form.submit()">{% for c in classes %}<option{{ " selected" if t["class"] == c }}>{{ c }}</option>{% endfor %}</select></form>
+        <select name="class" aria-label="{{ t.username }}-ийн анги">{% for c in classes %}<option{{ " selected" if t["class"] == c }}>{{ c }}</option>{% endfor %}</select>
+        <select name="group" aria-label="{{ t.username }}-ийн бүлэг" onchange="this.form.submit()">{% for g in groups %}<option{{ " selected" if t.get("group") == g }}>{{ g }}</option>{% endfor %}</select></form>
       <form method="post" onsubmit="return confirm('{{ t.username }}-д шинэ түр нууц үг үүсгэх үү? Хуучин нууц үг ажиллахаа болино.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ t.user_id }}"><input type="hidden" name="action" value="password">
         <button type="submit"><svg class="ic" aria-hidden="true"><use href="#i-key"></use></svg><span>Түр нууц үг</span></button></form>
       <form method="post"{% if t.active %} onsubmit="return confirm('{{ t.username }}-ийн эрхийг хаах уу?')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ t.user_id }}"><input type="hidden" name="action" value="{{ 'deactivate' if t.active else 'activate' }}">
