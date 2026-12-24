@@ -217,7 +217,8 @@ def check_csrf_and_login():
             # cookie-г дахин бичиж, шинэ CSRF токеныг хуучин cookie-гоор дарж болзошгүй.
             if session.get("user") != latest:
                 session["user"] = latest
-    public = {"login", "landing", "parents", "register", "privacy", "static", "mudi_sprite", "manifest", "service_worker", "forgot"}
+    public = {"login", "landing", "parents", "register", "privacy", "static", "mudi_sprite", "manifest",
+              "service_worker", "forgot", "content_attachment"}
     if request.endpoint not in public and user is None:
         return redirect(url_for("login"))
     # Түр нууц үгээр нэвтэрсэн бол шинэ нууц үгээ тохируулах хүртэл бусад хуудас нээгдэхгүй.
