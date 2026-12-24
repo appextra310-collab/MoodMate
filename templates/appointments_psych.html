@@ -9,13 +9,36 @@
 <div class="consultation-layout">
   <section class="consultation-main">
     <section class="consultation-card availability-card">
-      <div class="section-heading"><div><small class="step-kicker">МИНИЙ ХУВААРЬ</small><h2>Зөвлөгөө өгөх цаг нэмэх</h2></div></div>
+      <div class="section-heading"><div><small class="step-kicker">МИНИЙ ХУВААРЬ</small><h2>Зөвлөгөө өгөх хуваарь нэмэх</h2></div></div>
       <form method="post" class="availability-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="availability_add">
-        <label>Огноо<input type="date" name="appointment_date" required min="{{ today }}"></label>
-        <label>Цаг<select name="slot" required><option value="">Сонгох…</option>{% for slot in slots %}<option value="{{ slot }}">{{ slot }}</option>{% endfor %}</select></label>
-        <button type="submit">Хуваарьт нэмэх</button>
+        <div class="availability-calendar">
+          <div class="availability-calendar-head">
+            <a href="{{ url_for('appointments', month=month_offset-1 if month_offset > 0 else 0) }}" aria-label="Өмнөх сар">‹</a>
+            <strong>{{ month_label }}</strong>
+            <a href="{{ url_for('appointments', month=month_offset+1 if month_offset < 12 else 12) }}" aria-label="Дараагийн сар">›</a>
+          </div>
+          <div class="availability-weekdays">{% for name in ["Дав","Мяг","Лха","Пүр","Баа","Бям","Ням"] %}<b>{{ name }}</b>{% endfor %}</div>
+          <div class="availability-calendar-grid">
+            {% for day in calendar_dates %}
+            {% set iso = day.isoformat() %}
+            {% set in_month = day.month == current_month %}
+            {% set past = iso < today %}
+            <label class="availability-day{{ ' outside' if not in_month }}{{ ' past' if past }}{{ ' scheduled' if iso in scheduled_dates }}">
+              {% if in_month and not past %}
+              <input type="checkbox" name="dates" value="{{ iso }}">
+              {% endif %}
+              <span>{{ day.day }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <fieldset class="availability-slots">
+          <legend>Цаг сонгох</legend>
+          <div>{% for slot in slots %}<label><input type="checkbox" name="slots" value="{{ slot }}"><span>{{ slot }}</span></label>{% endfor %}</div>
+        </fieldset>
+        <button type="submit">Сонгосон өдөр/цагийг нэмж хадгалах</button>
       </form>
       {% if availability %}
       <div class="availability-list">

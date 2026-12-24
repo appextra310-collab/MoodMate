@@ -995,19 +995,24 @@ def appointments():
             action = request.form.get("action", "")
             if action in ("availability_add", "availability_delete"):
                 if action == "availability_add":
-                    appointment_date = request.form.get("appointment_date", "")
-                    slot = request.form.get("slot", "")
-                    try:
-                        parsed = datetime.strptime(appointment_date, "%Y-%m-%d").date()
-                    except ValueError:
-                        parsed = None
-                    if not parsed or parsed < demo_today().date() or slot not in APPOINTMENT_SLOTS:
-                        flash("Өдөр эсвэл цаг буруу байна.")
-                    elif db.add_availability(user["school"], user["username"], appointment_date, slot):
-                        log("availability_add", f"{appointment_date} {slot}")
-                        flash("Зөвлөгөө өгөх цаг нэмэгдлээ.")
+                    dates = request.form.getlist("dates")
+                    slots = request.form.getlist("slots")
+                    today = demo_today().date()
+                    valid_dates = []
+                    for value in dates:
+                        try:
+                            parsed = datetime.strptime(value, "%Y-%m-%d").date()
+                        except ValueError:
+                            continue
+                        if parsed >= today:
+                            valid_dates.append(value)
+                    valid_slots = [slot for slot in slots if slot in APPOINTMENT_SLOTS]
+                    if not valid_dates or not valid_slots:
+                        flash("Хэд хэдэн өдөр, цаг сонгоно уу.")
                     else:
-                        flash("Энэ цаг аль хэдийн нэмэгдсэн.")
+                        added = db.add_availability_many(user["school"], user["username"], valid_dates, valid_slots)
+                        log("availability_add", f"{len(valid_dates)} days x {len(valid_slots)} slots")
+                        flash(f"{added} цагийн хуваарь нэмэгдлээ." if added else "Сонгосон хуваарь аль хэдийн нэмэгдсэн.")
                 else:
                     availability_id = request.form.get("availability_id", type=int)
                     if availability_id and db.delete_availability(user["school"], user["username"], availability_id):
@@ -1024,6 +1029,19 @@ def appointments():
             else:
                 flash("Энэ хүсэлт олдсонгүй эсвэл аль хэдийн шийдвэрлэгдсэн байна.")
             return redirect(url_for("appointments"))
+        today = demo_today().date()
+        month_offset = max(0, min(request.args.get("month", 0, type=int), 12))
+        month_index = today.year * 12 + today.month - 1 + month_offset
+        month_year, month_number = divmod(month_index, 12)
+        month_start = date(month_year, month_number + 1, 1)
+        next_month_start = date(month_year + (month_number + 1) // 12, (month_number + 1) % 12 + 1, 1)
+        calendar_start = month_start - timedelta(days=month_start.weekday())
+        day_count = (next_month_start - month_start).days
+        calendar_length = ((month_start.weekday() + day_count + 6) // 7) * 7
+        calendar_dates = [calendar_start + timedelta(days=offset) for offset in range(calendar_length)]
+        scheduled_dates = {row["appointment_date"] for row in db.psychologist_availability(
+            user["school"], user["username"], today.isoformat()
+        )}
         return render_template(
             "appointments_psych.html",
             appointments=db.school_appointments(user["school"]),
@@ -1031,6 +1049,12 @@ def appointments():
             availability=db.psychologist_availability(user["school"], user["username"], demo_today().date().isoformat()),
             slots=APPOINTMENT_SLOTS,
             today=demo_today().date().isoformat(),
+            calendar_dates=calendar_dates,
+            month_label=month_start.strftime("%Y оны %m сар"),
+            month_offset=month_offset,
+            month_start=month_start,
+            current_month=month_start.month,
+            scheduled_dates=scheduled_dates,
         )
     if user["role"] != "student":
         return redirect(url_for("dashboard"))

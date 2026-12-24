@@ -958,6 +958,20 @@ def add_availability(school: str, username: str, appointment_date: str, slot: st
     return cur.rowcount > 0
 
 
+def add_availability_many(school: str, username: str, dates: Iterable[str], slots: Iterable[str]) -> int:
+    added = 0
+    with connect() as conn:
+        for appointment_date in dates:
+            for slot in slots:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO appointment_availability "
+                    "(school, psychologist_username, appointment_date, slot, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (school, username, appointment_date, slot, _now()),
+                )
+                added += cur.rowcount
+    return added
+
+
 def delete_availability(school: str, username: str, availability_id: int) -> bool:
     with connect() as conn:
         cur = conn.execute(

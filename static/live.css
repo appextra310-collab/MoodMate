@@ -511,6 +511,25 @@ html[data-theme="dark"] :focus-visible { outline:3px solid #B6AAFF; outline-offs
 .availability-form { display:grid; grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) auto; gap:10px; align-items:end; }
 .availability-form label { display:grid; gap:6px; margin:0; font-weight:900; }
 .availability-form input,.availability-form select { margin:0; }
+.availability-calendar { grid-column:1/-1; }
+.availability-calendar-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.availability-calendar-head a { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; background:#F0EDFF; color:#6656C5; text-decoration:none; font-size:1.4rem; font-weight:900; }
+.availability-weekdays,.availability-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+.availability-weekdays b { padding:6px 2px; color:#77728E; text-align:center; font-size:.78rem; }
+.availability-calendar-grid { gap:6px; }
+.availability-day { position:relative; min-height:78px; display:grid; place-items:center; border:1px solid #E5E1F7; border-radius:14px; background:#fff; cursor:pointer; font-weight:900; }
+.availability-day input { position:absolute; opacity:0; pointer-events:none; }
+.availability-day:has(input:checked) { border:2px solid #7668D7; background:#F0EDFF; color:#6656C5; box-shadow:0 0 0 3px rgba(118,104,215,.12); }
+.availability-day.outside { color:#C5C1D4; background:#F7F6FA; }
+.availability-day.past { color:#C5C1D4; background:#F7F6FA; cursor:not-allowed; }
+.availability-day.scheduled::after { content:""; position:absolute; right:7px; top:7px; width:8px; height:8px; border-radius:50%; background:#65B987; }
+.availability-slots { grid-column:1/-1; border:0; padding:0; margin:0; }
+.availability-slots legend { font-weight:900; margin-bottom:8px; }
+.availability-slots > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); gap:8px; }
+.availability-slots label { position:relative; margin:0; cursor:pointer; }
+.availability-slots input { position:absolute; opacity:0; }
+.availability-slots label span { display:block; padding:10px; border:1px solid #E5E1F7; border-radius:12px; background:#fff; text-align:center; font-weight:900; }
+.availability-slots label:has(input:checked) span { border-color:#7668D7; background:#F0EDFF; color:#6656C5; }
 .availability-list { display:grid; gap:8px; margin-top:14px; }
 .availability-list article { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:14px; background:#F8F6FF; }
 .availability-list form { margin:0; }

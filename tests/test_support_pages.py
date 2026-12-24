@@ -3,9 +3,9 @@ import io
 import os
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
-
+from werkzeug.datastructures import MultiDict
 from openpyxl import load_workbook
 from PIL import Image
 
@@ -362,6 +362,23 @@ class SupportPagesTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertEqual(db.student_appointments(student["student_id"])[0]["status"], "confirmed")
+
+    def test_psychologist_can_add_bulk_availability(self):
+        psychologist_client, psychologist = self.client_as("p1")
+        first = self.appointment_date()
+        second = (datetime.strptime(first, "%Y-%m-%d") + timedelta(days=1)).date().isoformat()
+        response = psychologist_client.post("/appointments", data=MultiDict([
+            ("csrf_token", "test-csrf-token"),
+            ("action", "availability_add"),
+            ("dates", first),
+            ("dates", second),
+            ("slots", "08:50"),
+            ("slots", "09:50"),
+        ]))
+        self.assertEqual(response.status_code, 302)
+        rows = db.psychologist_availability(psychologist["school"], psychologist["username"])
+        for appointment_date in (first, second):
+            self.assertTrue(any(r["appointment_date"] == appointment_date and r["slot"] in ("08:50", "09:50") for r in rows))
 
     @classmethod
     def tearDownClass(cls):
