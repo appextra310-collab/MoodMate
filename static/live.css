@@ -725,6 +725,22 @@ html[data-theme="dark"] .status-confirmed { background:#203D31; color:#A8E0BD; }
 html[data-theme="dark"] .status-proposed { background:#253A57; color:#B8D5FF; }
 html[data-theme="dark"] .status-cancelled { background:#373844; color:#C2C2CD; }
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea { border-color:var(--line); background:var(--surface-raised); color:var(--ink); }
+html[data-theme="dark"] .availability-calendar-head a { background:#37305C; color:#D8D1FF; }
+html[data-theme="dark"] .availability-weekdays b { color:var(--muted); }
+html[data-theme="dark"] .availability-day { border-color:var(--line); background:var(--surface-raised); color:var(--ink); }
+html[data-theme="dark"] .availability-day:has(input:checked) { border-color:#9A8CFF; background:#37305C; color:#FFF; }
+html[data-theme="dark"] .availability-day.outside,
+html[data-theme="dark"] .availability-day.past { background:#292B39; color:#85879A; }
+html[data-theme="dark"] .availability-slots legend { color:var(--ink); }
+html[data-theme="dark"] .availability-slots label span { border-color:var(--line); background:var(--surface-raised); color:var(--ink); }
+html[data-theme="dark"] .availability-slots label:has(input:checked) span { border-color:#9A8CFF; background:#37305C; color:#FFF; }
+html[data-theme="dark"] .availability-list article { background:var(--surface-raised); color:var(--ink); }
+html[data-theme="dark"] .availability-card,
+html[data-theme="dark"] .consultation-card,
+html[data-theme="dark"] .tc-new,
+html[data-theme="dark"] .tc-list,
+html[data-theme="dark"] .tc-item,
+html[data-theme="dark"] .rs-item { color:var(--ink); background:var(--surface)!important; border-color:var(--line)!important; }
 @media(max-width:900px) {
   .consultation-layout,.psych-consultation-layout,.psych-schedule-layout { grid-template-columns:1fr; }
   .new-requests-card { position:static; }
