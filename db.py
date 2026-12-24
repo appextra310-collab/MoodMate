@@ -156,6 +156,15 @@ CREATE INDEX IF NOT EXISTS idx_appointments_school_date ON appointments (school,
 CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_active_slot
     ON appointments (school, appointment_date, slot)
     WHERE status IN ('pending', 'confirmed');
+CREATE TABLE IF NOT EXISTS appointment_availability (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    school TEXT NOT NULL,
+    psychologist_username TEXT NOT NULL,
+    appointment_date TEXT NOT NULL,
+    slot TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE(school, psychologist_username, appointment_date, slot)
+);
 """
 
 
@@ -912,6 +921,50 @@ def cancel_appointment(appointment_id: int, student_id: int) -> bool:
             (int(appointment_id), int(student_id)),
         )
     return cur.rowcount == 1
+
+
+def psychologist_availability(school: str, username: str, from_date: Optional[str] = None) -> list[dict]:
+    q = ("SELECT id, appointment_date, slot, psychologist_username FROM appointment_availability "
+         "WHERE school = ? AND psychologist_username = ?")
+    args = [school, username]
+    if from_date:
+        q += " AND appointment_date >= ?"
+        args.append(from_date)
+    q += " ORDER BY appointment_date, slot"
+    with connect() as conn:
+        rows = conn.execute(q, args).fetchall()
+    return [dict(r) for r in rows]
+
+
+def school_availability(school: str, from_date: Optional[str] = None) -> list[dict]:
+    q = "SELECT appointment_date, slot FROM appointment_availability WHERE school = ?"
+    args = [school]
+    if from_date:
+        q += " AND appointment_date >= ?"
+        args.append(from_date)
+    q += " GROUP BY appointment_date, slot ORDER BY appointment_date, slot"
+    with connect() as conn:
+        rows = conn.execute(q, args).fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_availability(school: str, username: str, appointment_date: str, slot: str) -> bool:
+    with connect() as conn:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO appointment_availability "
+            "(school, psychologist_username, appointment_date, slot, created_at) VALUES (?, ?, ?, ?, ?)",
+            (school, username, appointment_date, slot, _now()),
+        )
+    return cur.rowcount > 0
+
+
+def delete_availability(school: str, username: str, availability_id: int) -> bool:
+    with connect() as conn:
+        cur = conn.execute(
+            "DELETE FROM appointment_availability WHERE id = ? AND school = ? AND psychologist_username = ?",
+            (int(availability_id), school, username),
+        )
+    return cur.rowcount > 0
 
 
 def delete_checkins(student_ids: Optional[Iterable[int]] = None) -> None:

@@ -507,6 +507,14 @@ html[data-theme="dark"] :focus-visible { outline:3px solid #B6AAFF; outline-offs
 .trusted-contact-form label { margin:0; font-size:.85rem; font-weight:800; }
 .trusted-contact-form input { min-width:0; }
 .consultation-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.availability-card { margin-bottom:16px; }
+.availability-form { display:grid; grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) auto; gap:10px; align-items:end; }
+.availability-form label { display:grid; gap:6px; margin:0; font-weight:900; }
+.availability-form input,.availability-form select { margin:0; }
+.availability-list { display:grid; gap:8px; margin-top:14px; }
+.availability-list article { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:14px; background:#F8F6FF; }
+.availability-list form { margin:0; }
+@media(max-width:700px){.availability-form{grid-template-columns:1fr}.availability-list article{align-items:flex-start}}
 .consultation-main,.consultation-side,.psych-calendar-column { min-width:0; }
 .consultation-card { min-width:0; margin:0 0 16px; padding:18px; border:1px solid #E5E1F7; border-radius:22px; background:#fff; box-shadow:0 10px 24px rgba(89,80,155,.06); }
 .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }

@@ -8,6 +8,33 @@
 </section>
 <div class="consultation-layout">
   <section class="consultation-main">
+    <section class="consultation-card availability-card">
+      <div class="section-heading"><div><small class="step-kicker">МИНИЙ ХУВААРЬ</small><h2>Зөвлөгөө өгөх цаг нэмэх</h2></div></div>
+      <form method="post" class="availability-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="availability_add">
+        <label>Огноо<input type="date" name="appointment_date" required min="{{ today }}"></label>
+        <label>Цаг<select name="slot" required><option value="">Сонгох…</option>{% for slot in slots %}<option value="{{ slot }}">{{ slot }}</option>{% endfor %}</select></label>
+        <button type="submit">Хуваарьт нэмэх</button>
+      </form>
+      {% if availability %}
+      <div class="availability-list">
+        {% for item in availability %}
+        <article>
+          <strong>{{ item.appointment_date }} · {{ item.slot }}</strong>
+          <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="availability_delete">
+            <input type="hidden" name="availability_id" value="{{ item.id }}">
+            <button type="submit" class="subtle-danger">Устгах</button>
+          </form>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted-copy">Одоогоор ирээдүйн зөвлөгөө өгөх цаг нэмээгүй байна.</p>
+      {% endif %}
+    </section>
     <div class="consultation-card">
       <div class="section-heading"><div><small class="step-kicker">УУЛЗАЛТЫН ХҮСЭЛТ</small><h2>Өдөр, цагийн жагсаалт</h2></div></div>
       {% if appointments %}

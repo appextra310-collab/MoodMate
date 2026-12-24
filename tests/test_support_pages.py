@@ -335,6 +335,9 @@ class SupportPagesTests(unittest.TestCase):
     def test_appointment_stays_pending_until_psychologist_confirms(self):
         appointment_date = self.appointment_date()
         student_client, student = self.client_as("s01")
+        psychologist_client, psychologist = self.client_as("p1")
+        self.assertTrue(db.add_availability(psychologist["school"], psychologist["username"], appointment_date, "08:50"))
+        self.assertEqual(student["school"], psychologist["school"])
         page = student_client.get("/appointments?view=month")
         self.assertEqual(page.status_code, 200)
         for expected in ("Сул цаг сонгох", "Сул цагтай", "Дүүрсэн", "Миний захиалгууд"):
@@ -352,8 +355,6 @@ class SupportPagesTests(unittest.TestCase):
         appointment = db.student_appointments(student["student_id"])[0]
         self.assertEqual(appointment["status"], "pending")
 
-        psychologist_client, psychologist = self.client_as("p1")
-        self.assertEqual(student["school"], psychologist["school"])
         response = psychologist_client.post("/appointments", data={
             "csrf_token": "test-csrf-token",
             "appointment_id": str(appointment["id"]),

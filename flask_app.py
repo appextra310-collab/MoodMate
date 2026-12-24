@@ -992,8 +992,29 @@ def appointments():
     user = current_user()
     if user["role"] == "psychologist":
         if request.method == "POST":
-            appointment_id = request.form.get("appointment_id", type=int)
             action = request.form.get("action", "")
+            if action in ("availability_add", "availability_delete"):
+                if action == "availability_add":
+                    appointment_date = request.form.get("appointment_date", "")
+                    slot = request.form.get("slot", "")
+                    try:
+                        parsed = datetime.strptime(appointment_date, "%Y-%m-%d").date()
+                    except ValueError:
+                        parsed = None
+                    if not parsed or parsed < demo_today().date() or slot not in APPOINTMENT_SLOTS:
+                        flash("Өдөр эсвэл цаг буруу байна.")
+                    elif db.add_availability(user["school"], user["username"], appointment_date, slot):
+                        log("availability_add", f"{appointment_date} {slot}")
+                        flash("Зөвлөгөө өгөх цаг нэмэгдлээ.")
+                    else:
+                        flash("Энэ цаг аль хэдийн нэмэгдсэн.")
+                else:
+                    availability_id = request.form.get("availability_id", type=int)
+                    if availability_id and db.delete_availability(user["school"], user["username"], availability_id):
+                        log("availability_delete", f"id={availability_id}")
+                        flash("Цагийн хуваарь устгагдлаа.")
+                return redirect(url_for("appointments"))
+            appointment_id = request.form.get("appointment_id", type=int)
             if action not in ("confirm", "decline") or not appointment_id:
                 abort(400)
             status = "confirmed" if action == "confirm" else "declined"
@@ -1007,11 +1028,17 @@ def appointments():
             "appointments_psych.html",
             appointments=db.school_appointments(user["school"]),
             contacts=db.trusted_contacts_for_school(user["school"]),
+            availability=db.psychologist_availability(user["school"], user["username"], demo_today().date().isoformat()),
+            slots=APPOINTMENT_SLOTS,
+            today=demo_today().date().isoformat(),
         )
     if user["role"] != "student":
         return redirect(url_for("dashboard"))
 
     today = demo_today().date()
+    available_rows = db.school_availability(user["school"], today.isoformat())
+    available_dates = {row["appointment_date"] for row in available_rows}
+    available_slots = {(row["appointment_date"], row["slot"]) for row in available_rows}
     calendar_view = request.args.get("view", "week")
     if calendar_view not in ("week", "month"):
         calendar_view = "week"
@@ -1028,7 +1055,7 @@ def appointments():
         calendar_length = ((month_start.weekday() + day_count + 6) // 7) * 7
         calendar_dates = [calendar_start + timedelta(days=offset) for offset in range(calendar_length)]
         allowed_dates = {day.isoformat() for day in calendar_dates
-                         if day >= today and day.month == month_start.month}
+                         if day >= today and day.month == month_start.month and day.isoformat() in available_dates}
         period_label = month_start.strftime("%Y оны %m сар")
         previous_url = url_for("appointments", view="month", month=max(0, month_offset - 1))
         next_url = url_for("appointments", view="month", month=min(12, month_offset + 1))
@@ -1036,7 +1063,7 @@ def appointments():
     else:
         week_start = today - timedelta(days=today.weekday()) + timedelta(weeks=week_offset)
         calendar_dates = [week_start + timedelta(days=offset) for offset in range(7)]
-        allowed_dates = {day.isoformat() for day in calendar_dates if day >= today}
+        allowed_dates = {day.isoformat() for day in calendar_dates if day >= today and day.isoformat() in available_dates}
         period_label = f"{calendar_dates[0].isoformat()} — {calendar_dates[-1].isoformat()}"
         previous_url = url_for("appointments", view="week", week=max(0, week_offset - 1))
         next_url = url_for("appointments", view="week", week=min(12, week_offset + 1))
@@ -1059,7 +1086,7 @@ def appointments():
             return redirect(url_for("appointments", **calendar_args, date=selected_date))
         appointment_date = request.form.get("appointment_date", "")
         slot = request.form.get("slot", "")
-        if action != "book" or appointment_date not in allowed_dates or slot not in APPOINTMENT_SLOTS:
+        if action != "book" or appointment_date not in allowed_dates or (appointment_date, slot) not in available_slots:
             flash("Огноо эсвэл цаг буруу байна.")
         else:
             try:
@@ -1086,7 +1113,7 @@ def appointments():
         "available_count": len(APPOINTMENT_SLOTS) - len(booked.get(day.isoformat(), set())),
     } for day in calendar_dates]
     slots = [{"time": slot, "available": slot not in booked.get(selected_date, set())}
-             for slot in APPOINTMENT_SLOTS]
+             for slot in APPOINTMENT_SLOTS if (selected_date, slot) in available_slots]
     return render_template(
         "appointments.html",
         days=days,
