@@ -540,8 +540,6 @@ def content():
             errors["kind"] = "Төрлөө сонгоно уу."
         if form["status"] not in db.CONTENT_STATUS:
             errors["status"] = "Төлвөө сонгоно уу."
-        if not form["body"] or len(form["body"]) > 5000:
-            errors["body"] = "Агуулга 1–5000 тэмдэгт байна."
         uploaded = request.files.get("attachment")
         attachment_name = ""
         attachment_path = ""
@@ -581,6 +579,10 @@ def content():
                     attachment_name = original_name
                     attachment_path = f"{safe_school}/{stored_name}"
                     attachment_size = size
+        if len(form["body"]) > 5000:
+            errors["body"] = "Агуулга хамгийн ихдээ 5000 тэмдэгт байна."
+        elif not form["body"] and not form["attachment_url"] and not attachment_path:
+            errors["body"] = "Агуулга бичнэ үү, эсвэл файл/линк оруулна уу."
         if not errors:
             new_id = db.save_content(school, user["username"], form["title"], form["kind"], form["status"],
                                      form["body"], cid if action == "update" else None, form["audience"],

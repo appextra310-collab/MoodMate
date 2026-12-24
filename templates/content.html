@@ -18,7 +18,7 @@
       <label class="ce-chip"><input type="radio" name="kind" value="{{ k }}" data-preview="kind"{{ " checked" if (f.kind or "Зөвлөгөө") == k }}><span><svg class="ic" aria-hidden="true"><use href="#i-{{ KIND_ICON[k] }}"></use></svg>{{ k }}</span></label>
     {% endfor %}</div></fieldset>
   <label class="ce-field">Агуулга <span class="ce-count" data-count-for="{{ pre }}-body">0/5000</span>
-    <textarea name="body" id="{{ pre }}-body" required maxlength="5000" rows="5" placeholder="Сурагч, эцэг эхэд ойлгомжтой, богино өгүүлбэрээр бичээрэй." data-preview="body">{{ f.body or '' }}</textarea></label>
+    <textarea name="body" id="{{ pre }}-body" maxlength="5000" rows="5" placeholder="Сурагч, эцэг эхэд ойлгомжтой, богино өгүүлбэрээр бичээрэй. Файл эсвэл линк сонгосон үед хоосон үлдээж болно." data-preview="body">{{ f.body or '' }}</textarea></label>
   {% if errs.body %}<p class="form-error" role="alert">{{ errs.body }}</p>{% endif %}
   <div class="ce-attachment-fields">
     <label class="ce-field">Файл хавсаргах <small>Зураг, видео, PPT болон бусад файл — хамгийн ихдээ 1GB</small>
