@@ -324,8 +324,32 @@
     });
     body.addEventListener("input", function () { count.textContent = String(body.value.length); });
     remember();
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
+      if (!form.reportValidity()) return;
+      event.preventDefault();
       document.getElementById("drawing-data").value = hasDrawing ? canvas.toDataURL("image/png") : "";
+      if (document.querySelector(".journal-confirm-modal")) return;
+      var modal = document.createElement("div");
+      modal.className = "journal-confirm-modal sleep-confirm-modal";
+      modal.innerHTML =
+        '<div class="sleep-confirm-backdrop"></div>' +
+        '<section class="sleep-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="journal-confirm-title">' +
+          '<div class="sleep-confirm-icon" aria-hidden="true">✎</div>' +
+          '<h2 id="journal-confirm-title">Тэмдэглэлээ хадгалах уу?</h2>' +
+          '<p>Өнөөдрийн мэдрэмж, бичсэн текст болон зураг хадгалагдана.</p>' +
+          '<div class="sleep-confirm-actions">' +
+            '<button type="button" class="sleep-confirm-cancel">Үгүй</button>' +
+            '<button type="button" class="sleep-confirm-save">Хадгалах</button>' +
+          '</div>' +
+        '</section>';
+      document.body.appendChild(modal);
+      var cancel = modal.querySelector(".sleep-confirm-cancel");
+      var save = modal.querySelector(".sleep-confirm-save");
+      function close() { modal.remove(); }
+      cancel.addEventListener("click", close);
+      modal.querySelector(".sleep-confirm-backdrop").addEventListener("click", close);
+      save.addEventListener("click", function () { modal.remove(); form.submit(); });
+      cancel.focus();
     });
   })();
 </script>
