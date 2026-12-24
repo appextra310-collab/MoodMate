@@ -2,6 +2,7 @@ import base64
 import binascii
 import hmac
 import os
+import mimetypes
 import re
 import secrets
 import uuid
@@ -66,6 +67,13 @@ UPLOAD_ROOT = BASE_DIR / "data" / "uploads"
 UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
 SPRITE_DIR = BASE_DIR / "assets" / "mudi" / "expressions"
 SECRET_FILE = BASE_DIR / "data" / ".secret_key"
+
+
+def _safe_upload_filename(filename: str) -> str:
+    filename = Path(filename or "").name.replace("\\", "_").replace("/", "_").strip()
+    filename = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", filename)
+    filename = re.sub(r"\s+", " ", filename).strip(" .")
+    return filename[:180] or "file"
 
 
 def _load_secret_key() -> str:
@@ -549,14 +557,14 @@ def content():
             attachment_path = item.get("attachment_path") or ""
             attachment_size = item.get("attachment_size")
         if uploaded and uploaded.filename:
-            original_name = secure_filename(uploaded.filename)
-            if not original_name:
+            original_name = _safe_upload_filename(uploaded.filename)
+            if not original_name or original_name == "file" and "." not in original_name:
                 errors["attachment"] = "Файлын нэр буруу байна."
             else:
-                safe_school = secure_filename(school) or "school"
+                safe_school = re.sub(r"[^\w.-]", "_", secure_filename(school) or "school", flags=re.UNICODE)
                 target_dir = UPLOAD_ROOT / safe_school
                 target_dir.mkdir(parents=True, exist_ok=True)
-                stored_name = f"{uuid.uuid4().hex}_{original_name}"
+                stored_name = f"{uuid.uuid4().hex}_{_safe_upload_filename(original_name).replace(' ', '_')}"
                 target = target_dir / stored_name
                 size = 0
                 try:
@@ -620,7 +628,8 @@ def content_attachment(content_id):
         abort(404)
     kind = db.attachment_kind(item.get("attachment_name") or "")
     if kind in ("image", "video"):
-        return send_from_directory(directory, str(relative), as_attachment=False)
+        mime = mimetypes.guess_type(item.get("attachment_name") or relative.name)[0]
+        return send_from_directory(directory, str(relative), as_attachment=False, mimetype=mime)
     return send_from_directory(directory, str(relative), as_attachment=True,
                                download_name=item.get("attachment_name") or relative.name)
 

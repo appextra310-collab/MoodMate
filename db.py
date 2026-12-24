@@ -218,6 +218,28 @@ def _add_columns(conn: sqlite3.Connection) -> None:
     ):
         if have and name not in have:
             conn.execute(f"ALTER TABLE content ADD COLUMN {name} {kind}")
+    _repair_legacy_attachment_names(conn)
+
+
+def _repair_legacy_attachment_names(conn: sqlite3.Connection) -> None:
+    """Older uploads could lose their dot/filename (secure_filename + Mongolian names)."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(content)").fetchall()}
+    if "attachment_name" not in have or "attachment_path" not in have:
+        return
+    for row in conn.execute(
+        "SELECT id, attachment_name, attachment_path FROM content "
+        "WHERE attachment_name IS NOT NULL OR attachment_path IS NOT NULL"
+    ).fetchall():
+        name = (row["attachment_name"] or "").strip()
+        path = (row["attachment_path"] or "")
+        if name and "." not in name and path:
+            suffix = Path(path).suffix.lower()
+            if not suffix:
+                base = Path(path).name
+                if "_" in base:
+                    suffix = "." + base.rsplit("_", 1)[-1].lower()
+            if suffix and suffix != ".":
+                conn.execute("UPDATE content SET attachment_name=? WHERE id=?", (name + suffix, row["id"]))
 
 
 def _migrate_from_files(conn: sqlite3.Connection) -> None:
