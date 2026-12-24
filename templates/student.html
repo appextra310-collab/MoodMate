@@ -96,7 +96,7 @@
   <h2>Өнөөдрийн зөвлөмж</h2>
   <div class="tips-list">
   {% for it in published %}
-    <article class="tip"><span class="ct-kind">{{ it.kind }}</span><h3>{{ it.title }}</h3><p>{{ it.body }}</p></article>
+    <article class="tip"><span class="ct-kind">{{ it.kind }}</span><h3>{{ it.title }}</h3><p>{{ it.body }}</p>{% if it.attachment_url %}<a href="{{ it.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>{% elif it.attachment_path %}<a href="{{ url_for('content_attachment', content_id=it.id) }}">Файл татах</a>{% endif %}</article>
   {% endfor %}
   </div>
 </section>

@@ -771,6 +771,15 @@ label.ce-field{position:relative}
 .ce-count{position:absolute;right:0;top:0;font-size:.75rem;font-weight:700;color:#9A95B5}.ce-count.near{color:#C2410C}
 .ce-form input[name=title],.ce-form textarea{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #E3DEF7;border-radius:14px;font:inherit;font-weight:500;background:#fff;color:#2E2A4F}
 .ce-form textarea{min-height:120px;resize:vertical;line-height:1.5}
+.ce-attachment-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ce-attachment-fields input[type=file]{width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #E3DEF7;border-radius:14px;background:#fff}
+.ce-attachment-fields input[type=url]{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #E3DEF7;border-radius:14px;font:inherit;background:#fff}
+.ce-attachment-fields small{color:#817B9C;font-size:.78rem;font-weight:700}
+.ce-attachment{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.ce-attachment a{display:inline-flex;padding:7px 10px;border-radius:999px;background:#F1EEFF;color:#5948C7;text-decoration:none;font-weight:900}
+@media(max-width:860px){.ce-attachment-fields{grid-template-columns:1fr}}
+html[data-theme="dark"] .ce-attachment-fields input{background:#1F1C33!important;border-color:#3E3962!important;color:#F1EEFF!important}
+html[data-theme="dark"] .ce-attachment a{background:#373160;color:#D8D1FF}
 .ce-form input[name=title]:focus,.ce-form textarea:focus{outline:none;border-color:#7B6CF0;box-shadow:0 0 0 4px rgba(123,108,240,.15)}
 .ce-chips{display:flex;flex-wrap:wrap;gap:8px}
 .ce-chip input,.ce-opt input{position:absolute;opacity:0;pointer-events:none}

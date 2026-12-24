@@ -20,6 +20,17 @@
   <label class="ce-field">Агуулга <span class="ce-count" data-count-for="{{ pre }}-body">0/5000</span>
     <textarea name="body" id="{{ pre }}-body" required maxlength="5000" rows="5" placeholder="Сурагч, эцэг эхэд ойлгомжтой, богино өгүүлбэрээр бичээрэй." data-preview="body">{{ f.body or '' }}</textarea></label>
   {% if errs.body %}<p class="form-error" role="alert">{{ errs.body }}</p>{% endif %}
+  <div class="ce-attachment-fields">
+    <label class="ce-field">Файл хавсаргах <small>Зураг, видео, PPT болон бусад файл — хамгийн ихдээ 1GB</small>
+      <input type="file" name="attachment" accept="image/*,video/*,.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.zip,.txt">
+      {% if f.attachment_name %}<small>Одоогийн файл: {{ f.attachment_name }}</small>{% endif %}
+    </label>
+    <label class="ce-field">Эсвэл линк оруулах
+      <input type="url" name="attachment_url" value="{{ f.attachment_url or '' }}" placeholder="https://..." inputmode="url">
+    </label>
+  </div>
+  {% if errs.attachment %}<p class="form-error" role="alert">{{ errs.attachment }}</p>{% endif %}
+  {% if errs.attachment_url %}<p class="form-error" role="alert">{{ errs.attachment_url }}</p>{% endif %}
   <fieldset class="ce-field"><legend>Хэнд харагдах</legend>
     <div class="ce-aud">{% for k, v in audiences.items() %}
       <label class="ce-opt"><input type="radio" name="audience" value="{{ k }}" data-preview="audience"{{ " checked" if (f.audience or "all") == k }}><span><svg class="ic" aria-hidden="true"><use href="#i-{{ AUD_ICON[k] }}"></use></svg><b>{{ v }}</b><small>{{ AUD_HINT[k] }}</small></span></label>
@@ -34,7 +45,7 @@
 <div class="ce-grid">
   <section class="rc-card ce-new" id="ct-new">
     <h2><svg class="ic" aria-hidden="true"><use href="#i-pen"></use></svg>Шинэ агуулга</h2>
-    <form method="post" class="ce-form" data-preview-target="ce-preview" novalidate>
+    <form method="post" enctype="multipart/form-data" class="ce-form" data-preview-target="ce-preview" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
       {{ editor(form if not form.id else {}, errors if not form.id else {}, "new", True) }}
     </form>
@@ -64,6 +75,12 @@
         <div class="ct-head"><span class="ct-kind">{{ it.kind }}</span><span class="ct-st {{ it.status }}">{{ statuses[it.status] }}</span><span class="ct-aud">{{ audiences[it.audience] }}</span></div>
         <h3>{{ it.title }}</h3>
         <p class="ce-excerpt">{{ it.body }}</p>
+        {% if it.attachment_url or it.attachment_path %}
+        <p class="ce-attachment">
+          {% if it.attachment_url %}<a href="{{ it.attachment_url }}" target="_blank" rel="noopener noreferrer">🔗 Холбоос нээх</a>{% endif %}
+          {% if it.attachment_path %}<a href="{{ url_for('content_attachment', content_id=it.id) }}">{{ it.attachment_name or "Файл татах" }}</a>{% endif %}
+        </p>
+        {% endif %}
         <small class="ce-meta">{{ it.updated_at[:16]|replace("T", " ") }} · {{ it.author }}</small>
       </div>
     </div>
@@ -74,7 +91,7 @@
       <form method="post" onsubmit="return confirm('«{{ it.title }}»-г устгах уу? Буцааж сэргээх боломжгүй.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="content_id" value="{{ it.id }}">
         <button type="submit" class="ce-del-btn" aria-label="Устгах"><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg><span>Устгах</span></button></form>
     </div>
-    <form method="post" class="ce-form ce-edit" id="ct-edit-{{ it.id }}" novalidate{{ "" if editing else " hidden" }}>
+    <form method="post" enctype="multipart/form-data" class="ce-form ce-edit" id="ct-edit-{{ it.id }}" novalidate{{ "" if editing else " hidden" }}>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="update"><input type="hidden" name="content_id" value="{{ it.id }}">
       {{ editor(form if editing else it, errors if editing else {}, "ct" ~ it.id, False) }}
     </form>

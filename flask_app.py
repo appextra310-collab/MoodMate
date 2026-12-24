@@ -4,12 +4,14 @@ import hmac
 import os
 import re
 import secrets
+import uuid
+from urllib.parse import urlparse
 from datetime import date, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
-
 import pandas as pd
 from PIL import Image
+from werkzeug.utils import secure_filename
 from flask import (
     Flask,
     abort,
@@ -60,6 +62,8 @@ app = Flask(
     template_folder=str(BASE_DIR / "templates"),
     static_folder=str(BASE_DIR / "static"),
 )
+UPLOAD_ROOT = BASE_DIR / "data" / "uploads"
+UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
 SPRITE_DIR = BASE_DIR / "assets" / "mudi" / "expressions"
 SECRET_FILE = BASE_DIR / "data" / ".secret_key"
 
@@ -87,7 +91,7 @@ app.config.update(
     # PythonAnywhere HTTPS-ээр ажилладаг. Локал http дээр туршихдаа MOODMATE_SECURE_COOKIES=0 болгоно.
     SESSION_COOKIE_SECURE=os.environ.get("MOODMATE_SECURE_COOKIES", "1") == "1",
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
-    MAX_CONTENT_LENGTH=1024 * 1024,
+    MAX_CONTENT_LENGTH=1024 * 1024 * 1024,
 )
 WEEKDAY_SHORT = ["Дав", "Мяг", "Лха", "Пүр", "Баа", "Бям", "Ням"]
 ROLE_HOME = {"student": "student", "psychologist": "psychologist", "teacher": "teacher", "admin": "admin"}
@@ -514,14 +518,20 @@ def content():
             return redirect(url_for("content"))
         if action == "toggle" and cid:
             new = "draft" if item["status"] == "published" else "published"
-            db.save_content(school, user["username"], item["title"], item["kind"], new, item["body"], cid, item["audience"])
+            db.save_content(school, user["username"], item["title"], item["kind"], new, item["body"], cid,
+                            item["audience"], item.get("attachment_url") or "", item.get("attachment_name") or "",
+                            item.get("attachment_path") or "", item.get("attachment_size"))
             log("content_toggle", f"{cid} {new}")
             flash(f"«{item['title']}» нийтлэгдлээ." if new == "published" else f"«{item['title']}» ноорог боллоо. Хэнд ч харагдахгүй.")
             return redirect(url_for("content", _anchor=f"ct-{cid}"))
         if action not in ("create", "update"):
             abort(400)
-        form = {k: request.form.get(k, "").strip() for k in ("title", "kind", "status", "body", "audience")}
+        form = {k: request.form.get(k, "").strip() for k in ("title", "kind", "status", "body", "audience", "attachment_url")}
         form["audience"] = form["audience"] or "all"
+        parsed_url = urlparse(form["attachment_url"])
+        if form["attachment_url"] and parsed_url.scheme not in ("http", "https") or (
+                form["attachment_url"] and not parsed_url.netloc):
+            errors["attachment_url"] = "Линк http:// эсвэл https://-ээр эхлэх ёстой."
         if form["audience"] not in db.CONTENT_AUDIENCE:
             errors["audience"] = "Хэнд харагдахыг сонгоно уу."
         if not form["title"] or len(form["title"]) > 120:
@@ -532,9 +542,49 @@ def content():
             errors["status"] = "Төлвөө сонгоно уу."
         if not form["body"] or len(form["body"]) > 5000:
             errors["body"] = "Агуулга 1–5000 тэмдэгт байна."
+        uploaded = request.files.get("attachment")
+        attachment_name = ""
+        attachment_path = ""
+        attachment_size = None
+        if action == "update" and cid:
+            attachment_name = item.get("attachment_name") or ""
+            attachment_path = item.get("attachment_path") or ""
+            attachment_size = item.get("attachment_size")
+        if uploaded and uploaded.filename:
+            original_name = secure_filename(uploaded.filename)
+            if not original_name:
+                errors["attachment"] = "Файлын нэр буруу байна."
+            else:
+                safe_school = secure_filename(school) or "school"
+                target_dir = UPLOAD_ROOT / safe_school
+                target_dir.mkdir(parents=True, exist_ok=True)
+                stored_name = f"{uuid.uuid4().hex}_{original_name}"
+                target = target_dir / stored_name
+                size = 0
+                try:
+                    with target.open("xb") as output:
+                        while True:
+                            chunk = uploaded.stream.read(1024 * 1024)
+                            if not chunk:
+                                break
+                            size += len(chunk)
+                            if size > 1024 * 1024 * 1024:
+                                raise ValueError("Файл 1GB-аас их байж болохгүй.")
+                            output.write(chunk)
+                except ValueError as exc:
+                    try:
+                        target.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    errors["attachment"] = str(exc)
+                else:
+                    attachment_name = original_name
+                    attachment_path = f"{safe_school}/{stored_name}"
+                    attachment_size = size
         if not errors:
             new_id = db.save_content(school, user["username"], form["title"], form["kind"], form["status"],
-                                     form["body"], cid if action == "update" else None, form["audience"])
+                                     form["body"], cid if action == "update" else None, form["audience"],
+                                     form["attachment_url"], attachment_name, attachment_path, attachment_size)
             log("content_" + action, f"{new_id} {form['status']}")
             where = {"all": "Сурагчдын нүүр болон нийтэд нээлттэй нүүр хуудсанд",
                      "students": "Зөвхөн сурагчдын нүүр хуудсанд",
@@ -546,6 +596,28 @@ def content():
             form["id"] = cid
     return render_template("content.html", items=db.list_content(school), kinds=db.CONTENT_KINDS,
                            statuses=db.CONTENT_STATUS, audiences=db.CONTENT_AUDIENCE, errors=errors, form=form)
+
+
+@app.route("/content/<int:content_id>/attachment")
+def content_attachment(content_id):
+    item = db.get_content(content_id)
+    if not item or not item.get("attachment_path"):
+        abort(404)
+    user = current_user()
+    if user:
+        if user["role"] == "psychologist" or user["role"] == "student":
+            if item["school"] != user["school"]:
+                abort(403)
+        elif user["role"] not in ("teacher", "admin"):
+            abort(403)
+    elif item["status"] != "published" or item["audience"] not in ("all", "parents"):
+        abort(403)
+    directory = UPLOAD_ROOT
+    relative = Path(item["attachment_path"])
+    if relative.is_absolute() or ".." in relative.parts:
+        abort(404)
+    return send_from_directory(directory, str(relative), as_attachment=True,
+                               download_name=item.get("attachment_name") or relative.name)
 
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._@+-]{2,64}$")
@@ -1431,6 +1503,12 @@ def admin_audit():
 @app.errorhandler(403)
 def forbidden(_error):
     return render_template("error.html", code=403, message="Энэ хуудсанд хандах эрх танд байхгүй."), 403
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return render_template("error.html", code=413,
+                           message="Файл 1GB-аас их байна. 1GB хүртэлх файл эсвэл бага хэмжээтэй файл сонгоно уу."), 413
 
 
 # ---------------------------------------------------------------- чат

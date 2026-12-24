@@ -14,7 +14,7 @@
   <div class="landing-section-head"><div><small>СЭТГЭЛ ЗҮЙЧИЙН НИЙТЛЭЛ</small><h2>Сэтгэл зүйчээс</h2></div></div>
   <div class="landing-card-grid">
     {% for p in posts %}
-    <article class="landing-content-card"><span>{{ p.kind }}</span><h3>{{ p.title }}</h3><p>{{ p.body }}</p></article>
+    <article class="landing-content-card"><span>{{ p.kind }}</span><h3>{{ p.title }}</h3><p>{{ p.body }}</p>{% if p.attachment_url %}<a href="{{ p.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>{% elif p.attachment_path %}<a href="{{ url_for('content_attachment', content_id=p.id) }}">Файл татах</a>{% endif %}</article>
     {% endfor %}
   </div>
 </section>

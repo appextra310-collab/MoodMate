@@ -46,7 +46,7 @@
   <div class="landing-section-head"><div><small>ЭЦЭГ ЭХЧҮҮДЭД</small><h2>Хүүхдээ дэмжих зөвлөмж</h2></div></div>
   <div class="landing-card-grid">
     {% for p in parent_posts %}
-    <article class="landing-content-card"><span>{{ p.kind }}</span><h3>{{ p.title }}</h3><p>{{ p.body }}</p></article>
+    <article class="landing-content-card"><span>{{ p.kind }}</span><h3>{{ p.title }}</h3><p>{{ p.body }}</p>{% if p.attachment_url %}<a href="{{ p.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>{% elif p.attachment_path %}<a href="{{ url_for('content_attachment', content_id=p.id) }}">Файл татах</a>{% endif %}</article>
     {% endfor %}
     <article class="landing-content-card"><span>Сонсох</span><h3>Тайван сонсоорой</h3><p>Мэдрэмжийг нь үгүйсгэлгүй сонсож, юу хэрэгтэйг нь асуугаарай.</p></article>
     <article class="landing-content-card"><span>Дэмжих</span><h3>Хамтдаа шийдэл олоорой</h3><p>Шууд шийдэл тулгахын оронд дараагийн жижиг алхмыг хамт сонгоорой.</p></article>
@@ -60,7 +60,7 @@
   <div class="landing-section-head"><div><small>СЭТГЭЛ ЗҮЙЧИЙН НИЙТЭЛСЭН ЗӨВЛӨМЖ</small><h2>Өнөөдрийн зөвлөмж</h2></div></div>
   <div class="landing-card-grid">
     {% for t in tips %}
-    <article class="landing-content-card"><span>{{ t.kind }}</span><h3>{{ t.title }}</h3><p>{{ t.body }}</p></article>
+    <article class="landing-content-card"><span>{{ t.kind }}</span><h3>{{ t.title }}</h3><p>{{ t.body }}</p>{% if t.attachment_url %}<a href="{{ t.attachment_url }}" target="_blank" rel="noopener noreferrer">Линк нээх</a>{% elif t.attachment_path %}<a href="{{ url_for('content_attachment', content_id=t.id) }}">Файл татах</a>{% endif %}</article>
     {% endfor %}
   </div>
 </section>

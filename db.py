@@ -104,7 +104,11 @@ CREATE TABLE IF NOT EXISTS content (
     author TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    audience TEXT NOT NULL DEFAULT 'all'
+    audience TEXT NOT NULL DEFAULT 'all',
+    attachment_url TEXT,
+    attachment_name TEXT,
+    attachment_path TEXT,
+    attachment_size INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_content_school ON content (school, status);
 CREATE TABLE IF NOT EXISTS student_journals (
@@ -206,6 +210,14 @@ def _add_columns(conn: sqlite3.Connection) -> None:
     have = {r[1] for r in conn.execute("PRAGMA table_info(content)").fetchall()}
     if have and "audience" not in have:
         conn.execute("ALTER TABLE content ADD COLUMN audience TEXT NOT NULL DEFAULT 'all'")
+    for name, kind in (
+        ("attachment_url", "TEXT"),
+        ("attachment_name", "TEXT"),
+        ("attachment_path", "TEXT"),
+        ("attachment_size", "INTEGER"),
+    ):
+        if have and name not in have:
+            conn.execute(f"ALTER TABLE content ADD COLUMN {name} {kind}")
 
 
 def _migrate_from_files(conn: sqlite3.Connection) -> None:
@@ -532,8 +544,10 @@ def list_content(school: str, published_only: bool = False, audiences: Optional[
 def public_content(audience: str, limit: int = 6) -> list[dict]:
     """Нийтэд нээлттэй хуудсанд: бүх сургуулийн нийтэлсэн агуулга, ижил гарчиг+агуулгыг нэг удаа."""
     with connect() as conn:
-        rows = conn.execute("SELECT kind, title, body, MAX(updated_at) AS updated_at FROM content"
-                            " WHERE status = 'published' AND audience = ? GROUP BY kind, title, body"
+        rows = conn.execute("SELECT id, kind, title, body, attachment_url, attachment_name, attachment_path, attachment_size,"
+                            " MAX(updated_at) AS updated_at FROM content"
+                            " WHERE status = 'published' AND audience = ? GROUP BY id, kind, title, body,"
+                            " attachment_url, attachment_name, attachment_path, attachment_size"
                             " ORDER BY updated_at DESC LIMIT ?", (audience, limit)).fetchall()
         return [dict(r) for r in rows]
 
@@ -545,14 +559,21 @@ def get_content(content_id: int) -> Optional[dict]:
 
 
 def save_content(school: str, author: str, title: str, kind: str, status: str, body: str,
-                 content_id: Optional[int] = None, audience: str = "all") -> int:
+                 content_id: Optional[int] = None, audience: str = "all",
+                 attachment_url: str = "", attachment_name: str = "",
+                 attachment_path: str = "", attachment_size: Optional[int] = None) -> int:
     with connect() as conn:
         if content_id:
-            conn.execute("UPDATE content SET title=?, kind=?, status=?, body=?, author=?, audience=?, updated_at=? WHERE id=? AND school=?",
-                         (title, kind, status, body, author, audience, _now(), content_id, school))
+            conn.execute("UPDATE content SET title=?, kind=?, status=?, body=?, author=?, audience=?, attachment_url=?,"
+                         " attachment_name=?, attachment_path=?, attachment_size=?, updated_at=? WHERE id=? AND school=?",
+                         (title, kind, status, body, author, audience, attachment_url, attachment_name,
+                          attachment_path, attachment_size, _now(), content_id, school))
             return content_id
-        cur = conn.execute("INSERT INTO content (school, title, kind, status, body, author, audience, created_at, updated_at)"
-                           " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (school, title, kind, status, body, author, audience, _now(), _now()))
+        cur = conn.execute("INSERT INTO content (school, title, kind, status, body, author, audience, attachment_url,"
+                           " attachment_name, attachment_path, attachment_size, created_at, updated_at)"
+                           " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           (school, title, kind, status, body, author, audience, attachment_url, attachment_name,
+                            attachment_path, attachment_size, _now(), _now()))
         return int(cur.lastrowid)
 
 
