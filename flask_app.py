@@ -752,6 +752,8 @@ def student():
     df = load_data()
     mine = df[df["student_id"] == student_id].sort_values("date")
     name = mine["name"].iloc[0] if len(mine) else f"Сурагч {student_id}"
+    display_name = name.strip().split()[-1] if name.strip() else f"Сурагч {student_id}"
+    name = display_name
     checkin_days = count_checkin_days(student_id)
     selected_family = request.args.get("family")
     if selected_family not in FAMILIES:
