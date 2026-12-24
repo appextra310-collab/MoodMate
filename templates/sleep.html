@@ -90,6 +90,19 @@
 
 <script>
   (function () {
+    var form = document.getElementById("sleep-form");
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        if (!form.reportValidity()) return;
+        if (!window.confirm("Нойрны тэмдэглэлээ хадгалах уу?")) event.preventDefault();
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".flash"), function (flash) {
+      if (flash.textContent.indexOf("Нойрны тэмдэглэл хадгалагдлаа.") !== -1) {
+        window.alert("Нойрны тэмдэглэл хадгалагдлаа.");
+        flash.remove();
+      }
+    });
     var bedtime = document.getElementById("bedtime");
     var wakeTime = document.getElementById("wake-time");
     var duration = document.getElementById("sleep-duration");

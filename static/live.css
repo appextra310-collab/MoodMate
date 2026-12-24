@@ -233,7 +233,9 @@ button.feeling-card { color:var(--ink); }
 .admin-user-row { display:grid; grid-template-columns:minmax(130px,1fr) repeat(3,minmax(120px,1fr)) minmax(120px,.7fr) minmax(180px,1fr) auto; gap:8px; align-items:end; margin:10px 0 4px; }
 .admin-user-row strong { align-self:center; }.admin-user-row input,.admin-user-row select { margin:0; }
 .delete-user-form { display:flex; justify-content:flex-end; margin:0 0 14px; }
-.breathing-layout { display:grid; grid-template-columns:minmax(220px,42%) 1fr; align-items:center; min-height:420px; border:1px solid #E5E1F7; border-radius:28px; background:linear-gradient(145deg,#F6F1FF,#FFF8ED); overflow:hidden; }
+.breathing-layout { position:relative; z-index:1; isolation:isolate; display:grid; grid-template-columns:minmax(220px,42%) 1fr; align-items:center; min-height:420px; border:1px solid #E5E1F7; border-radius:28px; background:linear-gradient(145deg,#F6F1FF,#FFF8ED); overflow:hidden; }
+.confirmation:has(.breathing-layout) { position:relative; z-index:1; isolation:isolate; overflow:hidden; }
+.breathing-layout > * { min-width:0; }
 .breathing-mascot { display:grid; place-items:center; min-height:420px; transition:transform 1s ease-in-out; background:rgba(255,255,255,.55); }
 .breathing-mascot img { width:240px; height:240px; }
 .breathing-copy { padding:32px; }
@@ -1438,6 +1440,20 @@ input, select, textarea { font-size:16px; }
 .sleep-message { display:block; margin-top:12px; color:#51466E; }
 .sleep-quality-picker legend { margin-bottom:12px; }
 .sleep-quality-option { min-height:88px; }
+.sleep-quality-option { position:relative; transition:border-color .15s ease, background .15s ease, box-shadow .15s ease, transform .15s ease; }
+.sleep-quality-option:has(input:checked) {
+  border:3px solid #6748C9 !important;
+  background:#F2EEFF !important;
+  color:#4F35A8 !important;
+  box-shadow:0 0 0 3px rgba(103,72,201,.18),0 8px 18px rgba(103,72,201,.16);
+  transform:translateY(-2px);
+}
+html[data-theme="dark"] .sleep-quality-option:has(input:checked) {
+  border-color:#B7A7FF !important;
+  background:#3A3563 !important;
+  color:#FFFFFF !important;
+  box-shadow:0 0 0 3px rgba(183,167,255,.22),0 8px 18px rgba(0,0,0,.25);
+}
 .sleep-save { margin-top:2px; }
 .sleep-guide { display:grid; gap:12px; padding:22px; border:0; border-radius:28px; background:linear-gradient(145deg,#F7F1FF,#FFF4E5); box-shadow:0 14px 36px rgba(89,80,155,.07); }
 .sleep-guide h2 { margin:0 0 2px; font-size:1.25rem; }
